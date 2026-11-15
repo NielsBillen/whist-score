@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -18,25 +19,33 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import be.niels.billen.whistscore.feature.core.Players
 import be.niels.billen.whistscore.feature.core.Points
-import be.niels.billen.whistscore.feature.core.icons.Trash
+import be.niels.billen.whistscore.feature.core.icons.Pencil
 import be.niels.billen.whistscore.feature.game.Game
+import be.niels.billen.whistscore.feature.game.GameRepository
+import be.niels.billen.whistscore.feature.players.PlayerRepository
 import be.niels.billen.whistscore.feature.ui.IconButton
 import be.niels.billen.whistscore.feature.ui.IconButtonSize
 import be.niels.billen.whistscore.feature.ui.Style
 import be.niels.billen.whistscore.feature.ui.Table
-import org.koin.compose.viewmodel.koinViewModel
+import org.koin.compose.koinInject
 
 private val ROUNDS_COLUMN_WIDTH = 32.dp
 
 @Composable
 fun RoundsView(
+    onEditRound: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: RoundsViewModel = koinViewModel(),
+    viewModel: RoundsViewModel? = null,
 ) {
-    val game by viewModel.game.collectAsState()
-    val players by viewModel.players.collectAsState()
+    val gameRepository = koinInject<GameRepository>()
+    val playerRepository = koinInject<PlayerRepository>()
+    val vm = viewModel ?: remember {
+        RoundsViewModel(gameRepository, playerRepository, onEditRound)
+    }
+    val game by vm.game.collectAsState()
+    val players by vm.players.collectAsState()
 
-    RoundsView(game = game, players = players, modifier = modifier, onAction = viewModel::onAction)
+    RoundsView(game = game, players = players, modifier = modifier, onAction = vm::onAction)
 }
 
 @Composable
@@ -53,7 +62,7 @@ fun RoundsView(
             RoundRow(
                 game = game,
                 index = index,
-                onDelete = { onAction(RoundsViewAction.DeleteRound(index = index)) },
+                onEditRound = { onAction(RoundsViewAction.EditRound(index = index)) },
             )
         },
         emptyContent = ::NoRoundsMessage,
@@ -93,7 +102,7 @@ private fun RowScope.RoundHeader(
 private fun RowScope.RoundRow(
     game: Game,
     index: Int,
-    onDelete: () -> Unit,
+    onEditRound: () -> Unit,
 ) {
     Text(
         text = "${index + 1}",
@@ -110,9 +119,9 @@ private fun RowScope.RoundRow(
     }
 
     IconButton(
-        onClick = onDelete,
-        icon = Trash,
-        contentDescription = "Delete round",
+        onClick = onEditRound,
+        icon = Pencil,
+        contentDescription = "Edit round",
     )
 }
 

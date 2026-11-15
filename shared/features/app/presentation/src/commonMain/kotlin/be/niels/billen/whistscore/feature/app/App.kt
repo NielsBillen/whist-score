@@ -3,6 +3,8 @@ package be.niels.billen.whistscore.feature.app
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -10,15 +12,18 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import be.niels.billen.whistscore.feature.addround.AddRoundView
-import be.niels.billen.whistscore.feature.addround.slideTransition
+import be.niels.billen.whistscore.feature.core.Round
 import be.niels.billen.whistscore.feature.core.icons.Clubs
 import be.niels.billen.whistscore.feature.core.icons.Pencil
 import be.niels.billen.whistscore.feature.editplayers.EditPlayersView
 import be.niels.billen.whistscore.feature.overview.Overview
+import be.niels.billen.whistscore.feature.roundinput.RoundInputState
+import be.niels.billen.whistscore.feature.roundinput.RoundInputView
+import be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel
+import be.niels.billen.whistscore.feature.roundinput.slideTransition
+import org.koin.core.parameter.parametersOf
 import be.niels.billen.whistscore.feature.ui.AppShell
 import be.niels.billen.whistscore.feature.ui.IconButton
-import be.niels.billen.whistscore.feature.ui.Style
 import be.niels.billen.whistscore.feature.ui.UiTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -65,9 +70,9 @@ fun App(
                             }
                         }
 
-                        is AppNavigation.AddRoundRoute -> {
+                        is AppNavigation.RoundInputRoute -> {
                             NavEntry(key) {
-                                AddRoundRoute(viewModel = viewModel, backStack = backStack)
+                                RoundInputRoute(viewModel = viewModel, index = key.index, backStack = backStack)
                             }
                         }
 
@@ -91,24 +96,51 @@ private fun OverviewRoute(
     Overview(
         onResetGame = { viewModel.onAction(AppAction.ResetGame) },
         onAddRound = {
-            if (backStack.last() != AppNavigation.AddRoundRoute) {
-                backStack.add(AppNavigation.AddRoundRoute)
+            if (backStack.last() != AppNavigation.RoundInputRoute(null)) {
+                backStack.add(AppNavigation.RoundInputRoute(null))
+            }
+        },
+        onEditRound = { index ->
+            if (backStack.last() != AppNavigation.RoundInputRoute(index)) {
+                backStack.add(AppNavigation.RoundInputRoute(index))
             }
         },
     )
 }
 
 @Composable
-private fun AddRoundRoute(
+private fun RoundInputRoute(
     viewModel: AppViewModel,
+    index: Int?,
     backStack: MutableList<AppNavigation>,
 ) {
-    AddRoundView(
+    val game by viewModel.game.collectAsState()
+    val initialRound = index?.let { game.rounds.getOrNull(it) }
+
+    val vm: RoundInputViewModel = koinViewModel(
+        key = "round-input-$index-${initialRound}",
+    ) {
+        parametersOf(RoundInputState.from(initialRound))
+    }
+
+    RoundInputView(
         onCancel = { backStack.back() },
+        onDelete = if (index != null) {
+            {
+                viewModel.onAction(AppAction.DeleteRound(index))
+                backStack.back()
+            }
+        } else null,
         onSave = { round ->
-            viewModel.onAction(AppAction.AddRound(round))
+            if (index != null) {
+                viewModel.onAction(AppAction.UpdateRound(index, round))
+            } else {
+                viewModel.onAction(AppAction.AddRound(round))
+            }
             backStack.back()
         },
+        initialRound = initialRound,
+        viewModel = vm,
     )
 }
 

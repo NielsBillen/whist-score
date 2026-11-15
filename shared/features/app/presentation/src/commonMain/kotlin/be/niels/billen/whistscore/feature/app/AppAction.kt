@@ -8,4 +8,13 @@ sealed interface AppAction {
     data class AddRound(
         val round: Round,
     ) : AppAction
+
+    data class UpdateRound(
+        val index: Int,
+        val round: Round,
+    ) : AppAction
+
+    data class DeleteRound(
+        val index: Int,
+    ) : AppAction
 }

@@ -29,6 +29,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun Overview(
     onResetGame: () -> Unit,
     onAddRound: () -> Unit,
+    onEditRound: (Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OverviewViewModel = koinViewModel(),
 ) {
@@ -39,6 +40,7 @@ fun Overview(
         canStartNewGame = canStartNewGame,
         onNewGameRequest = { showNewGameDialog = true },
         onAddRound = onAddRound,
+        onEditRound = onEditRound,
         modifier = modifier.padding(Style.Dimensions.paddingSmall),
     )
 
@@ -58,6 +60,7 @@ internal fun Overview(
     canStartNewGame: Boolean,
     onNewGameRequest: () -> Unit,
     onAddRound: () -> Unit,
+    onEditRound: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -70,7 +73,7 @@ internal fun Overview(
     ) {
         PlayersView()
 
-        RoundsView(modifier = Modifier.weight(1f))
+        RoundsView(modifier = Modifier.weight(1f), onEditRound = onEditRound)
 
         ButtonRow(
             canStartNewGame = canStartNewGame,

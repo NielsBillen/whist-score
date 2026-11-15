@@ -46,6 +46,20 @@ sealed interface RoundDto {
     }
 
     @Serializable
+    @SerialName("abandonceInTrump")
+    data class AbandonceInTrump(
+        val playerId: PlayerId,
+        val playerWon: Boolean,
+    ) : RoundDto {
+        override val value by lazy {
+            Round.AbandonceInTrump(
+                playerId = playerId,
+                playerWon = playerWon,
+            )
+        }
+    }
+
+    @Serializable
     @SerialName("misere")
     data class Misere(
         val playerId: PlayerId,
@@ -107,6 +121,7 @@ fun Round.toDto(): RoundDto =
         is Round.PassRound -> RoundDto.PassRound
         is Round.Regular -> toDto()
         is Round.Treble -> toDto()
+        is Round.AbandonceInTrump -> toDto()
         is Round.Abandonce -> toDto()
         is Round.Misere -> toDto()
         is Round.OpenMisere -> toDto()
@@ -121,6 +136,12 @@ private fun Round.Regular.toDto() =
 
 private fun Round.Abandonce.toDto() =
     RoundDto.Abandonce(
+        playerId = playerId,
+        playerWon = playerWon,
+    )
+
+private fun Round.AbandonceInTrump.toDto() =
+    RoundDto.AbandonceInTrump(
         playerId = playerId,
         playerWon = playerWon,
     )

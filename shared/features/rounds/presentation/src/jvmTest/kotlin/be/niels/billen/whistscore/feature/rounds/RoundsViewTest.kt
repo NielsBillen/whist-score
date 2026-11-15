@@ -52,14 +52,14 @@ class RoundsViewTest : FreeSpec() {
             }
         }
 
-        "deleting a round dispatches the action for that index" {
-            var deletedIndex = -1
+        "editing a round dispatches the action for that index" {
+            var editedIndex = -1
             withRoundsView(game = game, players = players, onAction = { action ->
-                if (action is RoundsViewAction.DeleteRound) deletedIndex = action.index
+                if (action is RoundsViewAction.EditRound) editedIndex = action.index
             }) {
-                onAllNodesWithContentDescription("Delete round")[1].performClick()
+                onAllNodesWithContentDescription("Edit round")[1].performClick()
             }
-            deletedIndex shouldBe 1
+            editedIndex shouldBe 1
         }
 
         "shows a message when no rounds have been played" {

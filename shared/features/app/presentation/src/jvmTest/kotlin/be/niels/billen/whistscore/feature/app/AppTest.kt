@@ -5,18 +5,23 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
-import be.niels.billen.whistscore.feature.addround.AddRoundViewModel
+import be.niels.billen.whistscore.feature.core.PlayerId
+import be.niels.billen.whistscore.feature.core.Round
 import be.niels.billen.whistscore.feature.editplayers.EditPlayersViewModel
 import be.niels.billen.whistscore.feature.game.FakeGameRepository
+import be.niels.billen.whistscore.feature.game.Game
 import be.niels.billen.whistscore.feature.game.GameRepository
 import be.niels.billen.whistscore.feature.overview.OverviewViewModel
 import be.niels.billen.whistscore.feature.players.FakePlayerRepository
 import be.niels.billen.whistscore.feature.players.PlayerRepository
 import be.niels.billen.whistscore.feature.players.PlayersViewModel
-import be.niels.billen.whistscore.feature.rounds.RoundsViewModel
+import be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel
+import be.niels.billen.whistscore.feature.rounds.Rounds
 import io.kotest.core.spec.style.FreeSpec
+import kotlinx.collections.immutable.persistentListOf
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
@@ -145,13 +150,48 @@ class AppTest : FreeSpec() {
                 onNodeWithText("Whist score").assertIsDisplayed()
             }
         }
+
+        "saving an edited round updates the overview" {
+            withApp(initialGame = gameWithRound(Round.SoloSlim(PlayerId.Player1))) {
+                onNodeWithText("+45").assertIsDisplayed()
+                onNodeWithContentDescription("Edit round").performClick()
+                onNodeWithText("Back").performClick()
+                waitForIdle()
+                onNodeWithText("No").performClick()
+                waitForIdle()
+                onNodeWithText("-45").assertIsDisplayed()
+                onNodeWithText("Save").performClick()
+                waitForIdle()
+                // The overview shows the updated round in both the per-player totals
+                // (PlayersView) and the per-round table. The table cell is the node in the
+                // same row as the other players' points, i.e. the second "-45".
+                onAllNodesWithText("-45")[1].assertIsDisplayed()
+            }
+        }
+
+        "deleting from the edit summary removes the round" {
+            withApp(initialGame = gameWithRound(Round.Misere(PlayerId.Player1))) {
+                onNodeWithContentDescription("Edit round").performClick()
+                onNodeWithText("Delete").assertIsDisplayed()
+                onNodeWithText("Delete").performClick()
+                onNodeWithText("No rounds have been played").assertIsDisplayed()
+            }
+        }
     }
 
-    private fun withApp(block: suspend ComposeUiTest.() -> Unit) {
-        startKoin { modules(testAppModule) }
+    private fun gameWithRound(round: Round): Game =
+        Game(rounds = Rounds(persistentListOf(round)))
+
+    private fun withApp(
+        initialGame: Game? = null,
+        block: suspend ComposeUiTest.() -> Unit,
+    ) {
+        val gameRepository =
+            if (initialGame != null) FakeGameRepository(initial = initialGame) else FakeGameRepository()
+        startKoin { modules(testAppModule(gameRepository)) }
         try {
             runComposeUiTest {
-                setContent { App(viewModel = AppViewModel(FakeGameRepository())) }
+                setContent { App(viewModel = AppViewModel(gameRepository)) }
                 block()
             }
         } finally {
@@ -162,14 +202,13 @@ class AppTest : FreeSpec() {
     // Lambda forms, not viewModelOf(::X): the reified inline overload emits an $$inlined bridge
     // class whose SourceFile points at Koin's ViewModelOf.kt, which the dependency analysis
     // plugin can't map to a source set and crashes on (upstream bug #1951).
-    private val testAppModule =
+    private fun testAppModule(gameRepository: GameRepository) =
         module {
             single { FakePlayerRepository() }.bind<PlayerRepository>()
-            single { FakeGameRepository() }.bind<GameRepository>()
+            single { gameRepository }.bind<GameRepository>()
             viewModel { OverviewViewModel(get()) }
-            viewModel { AddRoundViewModel(get(), get()) }
             viewModel { EditPlayersViewModel(get(), get()) }
-            viewModel { RoundsViewModel(get(), get()) }
             viewModel { PlayersViewModel(get(), get()) }
+            viewModel { RoundInputViewModel(get(), get(), get()) }
         }
 }

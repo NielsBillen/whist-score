@@ -12,24 +12,26 @@ import kotlinx.coroutines.flow.stateIn
 class RoundsViewModel(
     private val gameRepository: GameRepository,
     playerRepository: PlayerRepository,
+    private val onEditRound: (Int) -> Unit,
 ) : ViewModel() {
     val game =
         gameRepository.game.stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
+            started = SharingStarted.Eagerly,
             initialValue = Game.DEFAULT,
         )
 
     val players =
         playerRepository.players.stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(),
+            started = SharingStarted.Eagerly,
             initialValue = DEFAULT_PLAYERS,
         )
 
     fun onAction(action: RoundsViewAction) {
         when (action) {
             is RoundsViewAction.DeleteRound -> deleteRound(action)
+            is RoundsViewAction.EditRound -> onEditRound(action.index)
         }
     }
 

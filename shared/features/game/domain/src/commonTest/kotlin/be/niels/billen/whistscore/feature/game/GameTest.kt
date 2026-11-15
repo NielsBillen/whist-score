@@ -123,6 +123,22 @@ class GameTest : FreeSpec() {
             game.removeAt(5) shouldBe game
         }
 
+        "withRoundAt replaces only the target slot and keeps the rest" {
+            val game = (Game.DEFAULT + Round.PassRound) + Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), 8)
+            val replaced = game.withRoundAt(1, Round.AbandonceInTrump(PlayerId.Player1, playerWon = true))
+
+            replaced.rounds.size shouldBe 2
+            replaced.rounds[0] shouldBe Round.PassRound
+            replaced.rounds[1] shouldBe Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)
+        }
+
+        "withRoundAt out of range leaves the game unchanged" {
+            val game = (Game.DEFAULT + Round.PassRound) + Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), 8)
+
+            game.withRoundAt(-1, Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)) shouldBe game
+            game.withRoundAt(5, Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)) shouldBe game
+        }
+
         "a game requires exactly four distinct players in its order" {
             shouldThrow<IllegalArgumentException> {
                 Game(

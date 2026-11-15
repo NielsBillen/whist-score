@@ -81,6 +81,14 @@ sealed interface Round {
     }
 
     @Immutable
+    data class AbandonceInTrump(
+        override val playerId: PlayerId,
+        override val playerWon: Boolean = true,
+    ) : SinglePlayerRound {
+        override val penaltyPoints = 3
+    }
+
+    @Immutable
     data class Misere(
         override val playerId: PlayerId,
         override val playerWon: Boolean = true,

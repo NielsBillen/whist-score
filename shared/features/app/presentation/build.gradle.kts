@@ -37,11 +37,12 @@ kotlin {
             implementation(libs.koin)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.koin.core.viewmodel)
-            implementation(projects.shared.features.addround.presentation)
+            implementation(projects.shared.features.roundinput.presentation)
             implementation(projects.shared.features.core.domain)
             implementation(projects.shared.features.core.presentation)
             implementation(projects.shared.features.editplayers.presentation)
             implementation(projects.shared.features.game.domain)
+            implementation(projects.shared.features.players.domain)
             implementation(projects.shared.features.overview.presentation)
             implementation(projects.shared.features.ui.presentation)
         }

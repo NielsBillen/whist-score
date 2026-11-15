@@ -9,7 +9,7 @@ plugins {
 dependencies {
     implementation(projects.shared.features.app.presentation)
     implementation(projects.shared.features.overview.presentation)
-    implementation(projects.shared.features.addround.presentation)
+    implementation(projects.shared.features.roundinput.presentation)
     implementation(projects.shared.features.editplayers.presentation)
     implementation(projects.shared.features.players.presentation)
     implementation(projects.shared.features.rounds.presentation)
