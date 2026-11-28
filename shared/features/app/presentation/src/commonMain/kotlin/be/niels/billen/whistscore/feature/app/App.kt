@@ -21,11 +21,11 @@ import be.niels.billen.whistscore.feature.roundinput.RoundInputState
 import be.niels.billen.whistscore.feature.roundinput.RoundInputView
 import be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel
 import be.niels.billen.whistscore.feature.roundinput.slideTransition
-import org.koin.core.parameter.parametersOf
 import be.niels.billen.whistscore.feature.ui.AppShell
 import be.niels.billen.whistscore.feature.ui.IconButton
 import be.niels.billen.whistscore.feature.ui.UiTheme
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun App(
@@ -117,20 +117,24 @@ private fun RoundInputRoute(
     val game by viewModel.game.collectAsState()
     val initialRound = index?.let { game.rounds.getOrNull(it) }
 
-    val vm: RoundInputViewModel = koinViewModel(
-        key = "round-input-$index-${initialRound}",
-    ) {
-        parametersOf(RoundInputState.from(initialRound))
-    }
+    val vm: RoundInputViewModel =
+        koinViewModel(
+            key = "round-input-$index-$initialRound",
+        ) {
+            parametersOf(RoundInputState.from(initialRound))
+        }
 
     RoundInputView(
         onCancel = { backStack.back() },
-        onDelete = if (index != null) {
-            {
-                viewModel.onAction(AppAction.DeleteRound(index))
-                backStack.back()
-            }
-        } else null,
+        onDelete =
+            if (index != null) {
+                {
+                    viewModel.onAction(AppAction.DeleteRound(index))
+                    backStack.back()
+                }
+            } else {
+                null
+            },
         onSave = { round ->
             if (index != null) {
                 viewModel.onAction(AppAction.UpdateRound(index, round))

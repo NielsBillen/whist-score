@@ -67,16 +67,19 @@ class AppViewModelTest : FreeSpec() {
         "deleting a round removes it and keeps the rest in order" {
             val gameRepository = FakeGameRepository()
             val viewModel = AppViewModel(gameRepository)
+            val regular =
+                Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8)
 
             viewModel.onAction(AppAction.AddRound(Round.PassRound))
             viewModel.onAction(AppAction.AddRound(Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)))
-            viewModel.onAction(AppAction.AddRound(Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8)))
+            viewModel.onAction(AppAction.AddRound(regular))
 
             viewModel.onAction(AppAction.DeleteRound(0))
 
             gameRepository.game.value.rounds.size shouldBe 2
-            gameRepository.game.value.rounds[0] shouldBe Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)
-            gameRepository.game.value.rounds[1] shouldBe Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8)
+            gameRepository.game.value.rounds[0] shouldBe
+                Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)
+            gameRepository.game.value.rounds[1] shouldBe regular
         }
 
         "deleting out of range leaves the rounds unchanged" {

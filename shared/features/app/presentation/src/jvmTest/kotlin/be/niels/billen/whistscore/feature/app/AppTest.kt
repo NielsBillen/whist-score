@@ -3,9 +3,9 @@ package be.niels.billen.whistscore.feature.app
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import be.niels.billen.whistscore.feature.core.PlayerId
@@ -155,13 +155,10 @@ class AppTest : FreeSpec() {
             withApp(initialGame = gameWithRound(Round.SoloSlim(PlayerId.Player1))) {
                 onNodeWithText("+45").assertIsDisplayed()
                 onNodeWithContentDescription("Edit round").performClick()
-                onNodeWithText("Back").performClick()
-                waitForIdle()
+                onNodeWithText("Solo Slim").performClick()
+                onNodeWithText("Player 1").performClick()
                 onNodeWithText("No").performClick()
-                waitForIdle()
-                onNodeWithText("-45").assertIsDisplayed()
                 onNodeWithText("Save").performClick()
-                waitForIdle()
                 // The overview shows the updated round in both the per-player totals
                 // (PlayersView) and the per-round table. The table cell is the node in the
                 // same row as the other players' points, i.e. the second "-45".
@@ -172,6 +169,9 @@ class AppTest : FreeSpec() {
         "deleting from the edit summary removes the round" {
             withApp(initialGame = gameWithRound(Round.Misere(PlayerId.Player1))) {
                 onNodeWithContentDescription("Edit round").performClick()
+                onNodeWithText("Misere").performClick()
+                onNodeWithText("Player 1").performClick()
+                onNodeWithText("Yes").performClick()
                 onNodeWithText("Delete").assertIsDisplayed()
                 onNodeWithText("Delete").performClick()
                 onNodeWithText("No rounds have been played").assertIsDisplayed()

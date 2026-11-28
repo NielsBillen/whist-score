@@ -3,8 +3,10 @@ package be.niels.billen.whistscore.feature.roundinput
 import be.niels.billen.whistscore.feature.core.PlayerId
 import be.niels.billen.whistscore.feature.core.Round
 import be.niels.billen.whistscore.feature.core.RoundType
+import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.FreeSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 
 class RoundInputStateTest : FreeSpec() {
@@ -14,6 +16,18 @@ class RoundInputStateTest : FreeSpec() {
         RoundInputState(
             roundType = RoundType.Regular,
             players = twoPlayers,
+        )
+
+    private val existingRounds =
+        persistentListOf(
+            Round.PassRound,
+            Round.Regular(twoPlayers, slams = 8),
+            Round.Treble(twoPlayers, slams = 8),
+            Round.Abandonce(PlayerId.Player1, playerWon = true),
+            Round.AbandonceInTrump(PlayerId.Player1, playerWon = true),
+            Round.Misere(PlayerId.Player1, playerWon = true),
+            Round.OpenMisere(PlayerId.Player1, playerWon = true),
+            Round.SoloSlim(PlayerId.Player1, playerWon = true),
         )
 
     init {
@@ -202,6 +216,15 @@ class RoundInputStateTest : FreeSpec() {
                     players = playerOne,
                     bidAchieved = true,
                 ).screen shouldBe RoundInputScreen.SUMMARY
+            }
+        }
+
+        "editing an existing round resumes on the round type selection, keeping the round" - {
+            for (existingRound in existingRounds) {
+                assertSoftly(RoundInputState.from(existingRound)) { state ->
+                    state.screen shouldBe RoundInputScreen.SELECT_ROUND_TYPE
+                    state.round shouldBe existingRound
+                }
             }
         }
     }

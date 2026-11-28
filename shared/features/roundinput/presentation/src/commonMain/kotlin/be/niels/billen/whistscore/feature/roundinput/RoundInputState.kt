@@ -22,6 +22,9 @@ data class RoundInputState(
     val players: PersistentSet<PlayerId> = persistentSetOf(),
     val bidAchieved: Boolean? = null,
     val slams: Int? = null,
+    // Editing restarts the flow at the round type selection even though the round's
+    // data is pre-filled; drives where the screen and back stack are seeded.
+    private val restartFromRoundType: Boolean = false,
 ) {
     val round: Round? by lazy {
         if (roundType == null) return@lazy null
@@ -64,7 +67,8 @@ data class RoundInputState(
     val screen: RoundInputScreen
         get() =
             when {
-                roundType == null -> {
+                // A fresh add or an edit both start at the round type selection.
+                roundType == null || restartFromRoundType -> {
                     RoundInputScreen.SELECT_ROUND_TYPE
                 }
 
@@ -98,7 +102,9 @@ data class RoundInputState(
     val screenHistory: List<RoundInputScreen>
         get() =
             when {
-                roundType == null -> listOf(RoundInputScreen.SELECT_ROUND_TYPE)
+                // A fresh add or an edit both start at the round type selection.
+                roundType == null || restartFromRoundType ->
+                    listOf(RoundInputScreen.SELECT_ROUND_TYPE)
 
                 roundType == RoundType.Pass ->
                     listOf(RoundInputScreen.SELECT_ROUND_TYPE, RoundInputScreen.SUMMARY)
@@ -121,6 +127,8 @@ data class RoundInputState(
             }
 
     companion object {
+        // Editing restarts the flow from the round type selection, but keeps the
+        // existing round's data so the user can adjust it from the top.
         fun from(round: Round?): RoundInputState =
             when (round) {
                 null -> RoundInputState()
@@ -168,6 +176,6 @@ data class RoundInputState(
                     players = persistentSetOf(round.playerId),
                     bidAchieved = round.playerWon,
                 )
-            }
+            }.copy(restartFromRoundType = true)
     }
 }

@@ -5,14 +5,6 @@
 //   ./gradlew :presentation:stabilityDump
 
 @Composable
-private fun be.niels.billen.whistscore.feature.app.AddRoundRoute(viewModel: be.niels.billen.whistscore.feature.app.AppViewModel, backStack: kotlin.collections.MutableList<be.niels.billen.whistscore.feature.app.AppNavigation>): kotlin.Unit
-  skippable: true
-  restartable: true
-  params:
-    - viewModel: UNSTABLE (has mutable properties or unstable members)
-    - backStack: UNSTABLE (mutable collection)
-
-@Composable
 public fun be.niels.billen.whistscore.feature.app.App(modifier: androidx.compose.ui.Modifier, viewModel: be.niels.billen.whistscore.feature.app.AppViewModel): kotlin.Unit
   skippable: true
   restartable: true
@@ -33,5 +25,14 @@ private fun be.niels.billen.whistscore.feature.app.OverviewRoute(viewModel: be.n
   restartable: true
   params:
     - viewModel: UNSTABLE (has mutable properties or unstable members)
+    - backStack: UNSTABLE (mutable collection)
+
+@Composable
+private fun be.niels.billen.whistscore.feature.app.RoundInputRoute(viewModel: be.niels.billen.whistscore.feature.app.AppViewModel, index: kotlin.Int?, backStack: kotlin.collections.MutableList<be.niels.billen.whistscore.feature.app.AppNavigation>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - viewModel: UNSTABLE (has mutable properties or unstable members)
+    - index: STABLE (class with no mutable properties)
     - backStack: UNSTABLE (mutable collection)
 
