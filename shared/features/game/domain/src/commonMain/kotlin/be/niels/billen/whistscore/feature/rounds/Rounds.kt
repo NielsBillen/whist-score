@@ -21,10 +21,15 @@ data class Rounds(
     fun removeAt(index: Int): Rounds =
         if (index in rounds.indices) Rounds(rounds.filterIndexed { i, _ -> i != index }.toPersistentList()) else this
 
-    fun withAt(index: Int, round: Round): Rounds =
+    fun withAt(
+        index: Int,
+        round: Round,
+    ): Rounds =
         if (index in rounds.indices) {
             Rounds(rounds.mapIndexed { i, r -> if (i == index) round else r }.toPersistentList())
-        } else this
+        } else {
+            this
+        }
 
     fun points(
         index: Int,

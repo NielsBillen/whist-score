@@ -124,7 +124,12 @@ class GameTest : FreeSpec() {
         }
 
         "withRoundAt replaces only the target slot and keeps the rest" {
-            val game = (Game.DEFAULT + Round.PassRound) + Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), 8)
+            val game =
+                (Game.DEFAULT + Round.PassRound) +
+                    Round.Regular(
+                        persistentHashSetOf(PlayerId.Player1, PlayerId.Player2),
+                        8,
+                    )
             val replaced = game.withRoundAt(1, Round.AbandonceInTrump(PlayerId.Player1, playerWon = true))
 
             replaced.rounds.size shouldBe 2
@@ -133,7 +138,12 @@ class GameTest : FreeSpec() {
         }
 
         "withRoundAt out of range leaves the game unchanged" {
-            val game = (Game.DEFAULT + Round.PassRound) + Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), 8)
+            val game =
+                (Game.DEFAULT + Round.PassRound) +
+                    Round.Regular(
+                        persistentHashSetOf(PlayerId.Player1, PlayerId.Player2),
+                        8,
+                    )
 
             game.withRoundAt(-1, Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)) shouldBe game
             game.withRoundAt(5, Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)) shouldBe game

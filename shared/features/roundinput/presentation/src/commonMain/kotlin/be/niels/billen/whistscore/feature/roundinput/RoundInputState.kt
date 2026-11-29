@@ -3,8 +3,8 @@ package be.niels.billen.whistscore.feature.roundinput
 import androidx.compose.runtime.Immutable
 import be.niels.billen.whistscore.feature.core.PlayerId
 import be.niels.billen.whistscore.feature.core.Round
-import be.niels.billen.whistscore.feature.core.Round.AbandonceInTrump
 import be.niels.billen.whistscore.feature.core.Round.Abandonce
+import be.niels.billen.whistscore.feature.core.Round.AbandonceInTrump
 import be.niels.billen.whistscore.feature.core.Round.Misere
 import be.niels.billen.whistscore.feature.core.Round.OpenMisere
 import be.niels.billen.whistscore.feature.core.Round.PassRound
@@ -103,20 +103,29 @@ data class RoundInputState(
         get() =
             when {
                 // A fresh add or an edit both start at the round type selection.
-                roundType == null || restartFromRoundType ->
+                roundType == null || restartFromRoundType -> {
                     listOf(RoundInputScreen.SELECT_ROUND_TYPE)
+                }
 
-                roundType == RoundType.Pass ->
+                roundType == RoundType.Pass -> {
                     listOf(RoundInputScreen.SELECT_ROUND_TYPE, RoundInputScreen.SUMMARY)
+                }
 
                 else -> {
-                    val path = mutableListOf<RoundInputScreen>(
-                        RoundInputScreen.SELECT_ROUND_TYPE,
-                        RoundInputScreen.SELECT_PLAYERS,
-                    )
+                    val path =
+                        mutableListOf<RoundInputScreen>(
+                            RoundInputScreen.SELECT_ROUND_TYPE,
+                            RoundInputScreen.SELECT_PLAYERS,
+                        )
                     when (roundType.winCondition) {
-                        WinCondition.SLAMS -> path += RoundInputScreen.SELECT_SLAMS
-                        WinCondition.BID_ACHIEVED -> path += RoundInputScreen.SELECT_BID_ACHIEVED
+                        WinCondition.SLAMS -> {
+                            path += RoundInputScreen.SELECT_SLAMS
+                        }
+
+                        WinCondition.BID_ACHIEVED -> {
+                            path += RoundInputScreen.SELECT_BID_ACHIEVED
+                        }
+
                         WinCondition.NONE -> {}
                     }
                     path += RoundInputScreen.SUMMARY
@@ -131,51 +140,69 @@ data class RoundInputState(
         // existing round's data so the user can adjust it from the top.
         fun from(round: Round?): RoundInputState =
             when (round) {
-                null -> RoundInputState()
+                null -> {
+                    RoundInputState()
+                }
 
-                is Round.PassRound -> RoundInputState(roundType = RoundType.Pass)
+                is Round.PassRound -> {
+                    RoundInputState(roundType = RoundType.Pass)
+                }
 
-                is Round.Regular -> RoundInputState(
-                    roundType = RoundType.Regular,
-                    players = round.playerIds,
-                    slams = round.slams,
-                )
+                is Round.Regular -> {
+                    RoundInputState(
+                        roundType = RoundType.Regular,
+                        players = round.playerIds,
+                        slams = round.slams,
+                    )
+                }
 
-                is Round.Treble -> RoundInputState(
-                    roundType = RoundType.Treble,
-                    players = round.playerIds,
-                    slams = round.slams,
-                )
+                is Round.Treble -> {
+                    RoundInputState(
+                        roundType = RoundType.Treble,
+                        players = round.playerIds,
+                        slams = round.slams,
+                    )
+                }
 
-                is Round.AbandonceInTrump -> RoundInputState(
-                    roundType = RoundType.AbandonceInTrump,
-                    players = persistentSetOf(round.playerId),
-                    bidAchieved = round.playerWon,
-                )
+                is Round.AbandonceInTrump -> {
+                    RoundInputState(
+                        roundType = RoundType.AbandonceInTrump,
+                        players = persistentSetOf(round.playerId),
+                        bidAchieved = round.playerWon,
+                    )
+                }
 
-                is Round.Abandonce -> RoundInputState(
-                    roundType = RoundType.Abandonce,
-                    players = persistentSetOf(round.playerId),
-                    bidAchieved = round.playerWon,
-                )
+                is Round.Abandonce -> {
+                    RoundInputState(
+                        roundType = RoundType.Abandonce,
+                        players = persistentSetOf(round.playerId),
+                        bidAchieved = round.playerWon,
+                    )
+                }
 
-                is Round.Misere -> RoundInputState(
-                    roundType = RoundType.Misere,
-                    players = persistentSetOf(round.playerId),
-                    bidAchieved = round.playerWon,
-                )
+                is Round.Misere -> {
+                    RoundInputState(
+                        roundType = RoundType.Misere,
+                        players = persistentSetOf(round.playerId),
+                        bidAchieved = round.playerWon,
+                    )
+                }
 
-                is Round.OpenMisere -> RoundInputState(
-                    roundType = RoundType.OpenMisere,
-                    players = persistentSetOf(round.playerId),
-                    bidAchieved = round.playerWon,
-                )
+                is Round.OpenMisere -> {
+                    RoundInputState(
+                        roundType = RoundType.OpenMisere,
+                        players = persistentSetOf(round.playerId),
+                        bidAchieved = round.playerWon,
+                    )
+                }
 
-                is Round.SoloSlim -> RoundInputState(
-                    roundType = RoundType.SoloSlim,
-                    players = persistentSetOf(round.playerId),
-                    bidAchieved = round.playerWon,
-                )
+                is Round.SoloSlim -> {
+                    RoundInputState(
+                        roundType = RoundType.SoloSlim,
+                        players = persistentSetOf(round.playerId),
+                        bidAchieved = round.playerWon,
+                    )
+                }
             }.copy(restartFromRoundType = true)
     }
 }

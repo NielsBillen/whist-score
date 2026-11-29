@@ -34,7 +34,7 @@ private fun be.niels.billen.whistscore.feature.roundinput.RoundInputScreens(onAc
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-public fun be.niels.billen.whistscore.feature.roundinput.RoundInputView(onCancel: kotlin.Function0<kotlin.Unit>, onSave: kotlin.Function1<be.niels.billen.whistscore.feature.core.Round, kotlin.Unit>, onDelete: kotlin.Function0<kotlin.Unit>?, initialRound: be.niels.billen.whistscore.feature.core.Round?, modifier: androidx.compose.ui.Modifier, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel?): kotlin.Unit
+public fun be.niels.billen.whistscore.feature.roundinput.RoundInputView(onCancel: kotlin.Function0<kotlin.Unit>, onSave: kotlin.Function1<be.niels.billen.whistscore.feature.core.Round, kotlin.Unit>, onDelete: kotlin.Function0<kotlin.Unit>?, initialRound: be.niels.billen.whistscore.feature.core.Round?, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel?): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -42,21 +42,18 @@ public fun be.niels.billen.whistscore.feature.roundinput.RoundInputView(onCancel
     - onSave: STABLE (function type)
     - onDelete: STABLE (function type)
     - initialRound: STABLE (marked @Stable or @Immutable)
-    - modifier: STABLE (marked @Stable or @Immutable)
     - viewModel: UNSTABLE (has mutable properties or unstable members)
 
 @Composable
-internal fun be.niels.billen.whistscore.feature.roundinput.RoundInputView(onCancel: kotlin.Function0<kotlin.Unit>, onSave: kotlin.Function1<be.niels.billen.whistscore.feature.core.Round, kotlin.Unit>, onDelete: kotlin.Function0<kotlin.Unit>?, onAction: kotlin.Function1<be.niels.billen.whistscore.feature.roundinput.RoundInputAction, kotlin.Unit>, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel, initialRound: be.niels.billen.whistscore.feature.core.Round?, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+internal fun be.niels.billen.whistscore.feature.roundinput.RoundInputView(actions: be.niels.billen.whistscore.feature.roundinput.RoundInputActions, onAction: kotlin.Function1<be.niels.billen.whistscore.feature.roundinput.RoundInputAction, kotlin.Unit>, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel, modifier: androidx.compose.ui.Modifier, initialRound: be.niels.billen.whistscore.feature.core.Round?): kotlin.Unit
   skippable: true
   restartable: true
   params:
-    - onCancel: STABLE (function type)
-    - onSave: STABLE (function type)
-    - onDelete: STABLE (function type)
+    - actions: STABLE (class with no mutable properties)
     - onAction: STABLE (function type)
     - viewModel: UNSTABLE (has mutable properties or unstable members)
-    - initialRound: STABLE (marked @Stable or @Immutable)
     - modifier: STABLE (marked @Stable or @Immutable)
+    - initialRound: STABLE (marked @Stable or @Immutable)
 
 @Composable
 public fun be.niels.billen.whistscore.feature.roundinput.RoundTypeInputScreen(onRoundTypeChange: kotlin.Function1<be.niels.billen.whistscore.feature.core.RoundType, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit

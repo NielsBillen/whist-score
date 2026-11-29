@@ -144,9 +144,17 @@ class RoundInputViewModel(
 
     private fun advanceFromPlayersScreen(roundType: RoundType) {
         when (roundType.winCondition) {
-            WinCondition.SLAMS -> _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SELECT_SLAMS))
-            WinCondition.BID_ACHIEVED -> _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SELECT_BID_ACHIEVED))
-            WinCondition.NONE -> _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY))
+            WinCondition.SLAMS -> {
+                _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SELECT_SLAMS))
+            }
+
+            WinCondition.BID_ACHIEVED -> {
+                _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SELECT_BID_ACHIEVED))
+            }
+
+            WinCondition.NONE -> {
+                _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY))
+            }
         }
     }
 

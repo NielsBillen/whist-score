@@ -179,8 +179,7 @@ class AppTest : FreeSpec() {
         }
     }
 
-    private fun gameWithRound(round: Round): Game =
-        Game(rounds = Rounds(persistentListOf(round)))
+    private fun gameWithRound(round: Round): Game = Game(rounds = Rounds(persistentListOf(round)))
 
     private fun withApp(
         initialGame: Game? = null,

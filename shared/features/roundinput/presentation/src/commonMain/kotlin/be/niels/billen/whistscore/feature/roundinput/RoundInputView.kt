@@ -34,7 +34,6 @@ fun RoundInputView(
     onSave: (Round) -> Unit,
     onDelete: (() -> Unit)? = null,
     initialRound: Round? = null,
-    modifier: Modifier = Modifier,
     viewModel: RoundInputViewModel? = null,
 ) {
     // When the route doesn't hand us a VM, fall back to a Koin-managed one: the key is the
@@ -47,25 +46,20 @@ fun RoundInputView(
         }
 
     RoundInputView(
-        onCancel = onCancel,
-        onSave = onSave,
-        onDelete = onDelete,
+        actions = RoundInputActions(onCancel = onCancel, onSave = onSave, onDelete = onDelete),
         onAction = vm::onAction,
         initialRound = initialRound,
         viewModel = vm,
-        modifier = modifier,
     )
 }
 
 @Composable
 internal fun RoundInputView(
-    onCancel: () -> Unit,
-    onSave: (Round) -> Unit,
-    onDelete: (() -> Unit)? = null,
+    actions: RoundInputActions,
     onAction: (RoundInputAction) -> Unit,
     viewModel: RoundInputViewModel,
-    initialRound: Round? = null,
     modifier: Modifier = Modifier,
+    initialRound: Round? = null,
 ) {
     val state by viewModel.state.collectAsState()
 
@@ -75,11 +69,12 @@ internal fun RoundInputView(
     // state (the single source of truth for the flow) is correct and also covers the
     // incomplete pre-filled states the tests construct directly.
     key(initialRound) {
-        val backStack = remember {
-            val list = mutableStateListOf<RoundInputScreen>()
-            list.addAll(viewModel.state.value.screenHistory)
-            list
-        }
+        val backStack =
+            remember {
+                val list = mutableStateListOf<RoundInputScreen>()
+                list.addAll(viewModel.state.value.screenHistory)
+                list
+            }
 
         Column(
             modifier = modifier,
@@ -97,14 +92,17 @@ internal fun RoundInputView(
             backStack.lastOrNull()?.let { screen ->
                 ButtonRow(
                     screen = screen,
-                    onBack = {
-                        when (screen) {
-                            RoundInputScreen.SELECT_ROUND_TYPE -> onCancel()
-                            else -> if (backStack.isNotEmpty()) backStack.removeLast()
-                        }
-                    },
-                    onSave = { state.round?.let(onSave) },
-                    onDelete = onDelete,
+                    actions =
+                        ButtonRowActions(
+                            onBack = {
+                                when (screen) {
+                                    RoundInputScreen.SELECT_ROUND_TYPE -> actions.onCancel()
+                                    else -> if (backStack.isNotEmpty()) backStack.removeLast()
+                                }
+                            },
+                            onSave = { state.round?.let(actions.onSave) },
+                            onDelete = actions.onDelete,
+                        ),
                     state = state,
                     onAction = onAction,
                 )
@@ -202,12 +200,16 @@ private fun screenEntry(
         }
     }
 
+private data class ButtonRowActions(
+    val onBack: () -> Unit,
+    val onSave: () -> Unit,
+    val onDelete: (() -> Unit)?,
+)
+
 @Composable
 private fun ButtonRow(
     screen: RoundInputScreen,
-    onBack: () -> Unit,
-    onSave: () -> Unit,
-    onDelete: (() -> Unit)?,
+    actions: ButtonRowActions,
     state: RoundInputState,
     onAction: (RoundInputAction) -> Unit,
 ) {
@@ -227,13 +229,13 @@ private fun ButtonRow(
             text = "Back",
             variant = ButtonVariant.Secondary,
             modifier = Modifier.widthIn(min = 96.dp),
-            onClick = onBack,
+            onClick = actions.onBack,
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(Style.Dimensions.paddingSmall)) {
             when (screen) {
                 RoundInputScreen.SUMMARY -> {
-                    onDelete?.let {
+                    actions.onDelete?.let {
                         TextButton(
                             text = "Delete",
                             variant = ButtonVariant.Destructive,
@@ -242,7 +244,7 @@ private fun ButtonRow(
                         )
                     }
 
-                    SaveButton(onClick = onSave)
+                    SaveButton(onClick = actions.onSave)
                 }
 
                 RoundInputScreen.SELECT_PLAYERS -> {

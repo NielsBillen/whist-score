@@ -13,7 +13,12 @@ class RoundDtoTest : FreeSpec() {
 
     init {
         "an abandonce in trump round survives the dto round-trip" - {
-            val round = (Game.DEFAULT + abandonceInTrump).toDto().value.rounds.first()
+            val round =
+                (Game.DEFAULT + abandonceInTrump)
+                    .toDto()
+                    .value
+                    .rounds
+                    .first()
 
             round is Round.AbandonceInTrump
             round shouldBe abandonceInTrump

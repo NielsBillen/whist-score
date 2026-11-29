@@ -39,9 +39,10 @@ fun RoundsView(
 ) {
     val gameRepository = koinInject<GameRepository>()
     val playerRepository = koinInject<PlayerRepository>()
-    val vm = viewModel ?: remember {
-        RoundsViewModel(gameRepository, playerRepository, onEditRound)
-    }
+    val vm =
+        viewModel ?: remember {
+            RoundsViewModel(gameRepository, playerRepository, onEditRound)
+        }
     val game by vm.game.collectAsState()
     val players by vm.players.collectAsState()
 

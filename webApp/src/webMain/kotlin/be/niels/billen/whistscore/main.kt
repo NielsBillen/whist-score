@@ -2,7 +2,6 @@ package be.niels.billen.whistscore
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
-import be.niels.billen.whistscore.feature.addround.addRoundModule
 import be.niels.billen.whistscore.feature.app.App
 import be.niels.billen.whistscore.feature.app.appModule
 import be.niels.billen.whistscore.feature.editplayers.editPlayersModule
@@ -10,7 +9,7 @@ import be.niels.billen.whistscore.feature.game.gameDataModule
 import be.niels.billen.whistscore.feature.overview.overviewModule
 import be.niels.billen.whistscore.feature.players.playersDataModule
 import be.niels.billen.whistscore.feature.players.playersModule
-import be.niels.billen.whistscore.feature.rounds.roundsModule
+import be.niels.billen.whistscore.feature.roundinput.roundInputModule
 import kotlinx.browser.document
 import org.koin.compose.KoinApplication
 import org.koin.dsl.koinConfiguration
@@ -25,10 +24,9 @@ fun main() {
                 playersDataModule,
                 appModule,
                 overviewModule,
-                addRoundModule,
                 editPlayersModule,
                 playersModule,
-                roundsModule,
+                roundInputModule,
             )
         }), content = ::App)
     }

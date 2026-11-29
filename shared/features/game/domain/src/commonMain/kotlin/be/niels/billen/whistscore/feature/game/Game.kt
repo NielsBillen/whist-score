@@ -28,10 +28,16 @@ data class Game(
         }
         return this
     }
-    fun withRoundAt(index: Int, round: Round): Game =
+
+    fun withRoundAt(
+        index: Int,
+        round: Round,
+    ): Game =
         if (index in rounds.indices) {
             copy(rounds = rounds.withAt(index, round))
-        } else this
+        } else {
+            this
+        }
 
     fun score(playerId: PlayerId) = rounds.score(playerId)
 

@@ -20,5 +20,9 @@ kotlin {
             implementation(libs.multiplatform.settings.serialization)
             implementation(libs.koin)
         }
+        commonTest.dependencies {
+            implementation(libs.kotest.assertions.core)
+            implementation(libs.kotest.framework.engine)
+        }
     }
 }

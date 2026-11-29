@@ -161,8 +161,7 @@ class RoundInputViewTest : FreeSpec() {
                 setContent {
                     val viewModel = koinViewModel<RoundInputViewModel>()
                     RoundInputView(
-                        onCancel = onCancel,
-                        onSave = onSave,
+                        actions = RoundInputActions(onCancel = onCancel, onSave = onSave),
                         onAction = { action ->
                             onAction(action)
                             viewModel.onAction(action)
