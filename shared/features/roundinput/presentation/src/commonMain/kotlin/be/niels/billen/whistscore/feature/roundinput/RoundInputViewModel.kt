@@ -110,16 +110,17 @@ class RoundInputViewModel(
     }
 
     private fun setRoundType(action: RoundInputAction.SetRoundType) {
-        _state.update {
+        _state.update { oldState ->
             val singlePlayer = action.roundType.singlePlayer
-            it.copy(
-                roundType = action.roundType,
-                // A new round type invalidates the downstream input: always drop the
-                // slams and bid outcome; drop the players only when single/multi flips.
-                players = if (singlePlayer != it.roundType?.singlePlayer) persistentSetOf() else it.players,
-                slams = null,
-                bidAchieved = null,
-            )
+            // Re-selecting the pre-filled type (as the edit flow does to advance) keeps the
+            // downstream input; a different type invalidates it.
+            if (oldState.roundType == action.roundType) oldState else
+                oldState.copy(
+                    roundType = action.roundType,
+                    players = if (singlePlayer != oldState.roundType?.singlePlayer) persistentSetOf() else oldState.players,
+                    slams = null,
+                    bidAchieved = null,
+                )
         }
 
         when (action.roundType) {

@@ -105,6 +105,21 @@ class RoundInputViewModelTest : FreeSpec() {
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_PLAYERS)
                 }
             }
+
+            "re-selecting an unchanged round type keeps the downstream input" {
+                withFixture(
+                    initialState = RoundInputState.from(Round.Abandonce(PlayerId.Player1, playerWon = true)),
+                ) {
+                    // The edit flow restarts at the round type selection; the user
+                    // re-selects the pre-filled type to advance to the player screen.
+                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Abandonce))
+                    effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_PLAYERS)
+                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
+                    effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_BID_ACHIEVED)
+
+                    viewModel.state.value.bidAchieved shouldBe true
+                }
+            }
         }
 
         "a single-player selection is exclusive and advances immediately" - {
@@ -346,16 +361,19 @@ class RoundInputViewModelTest : FreeSpec() {
         }
     }
 
-    private class Fixture {
+    private class Fixture(initialState: RoundInputState = RoundInputState()) {
         val gameRepository = FakeGameRepository()
         val playerRepository = FakePlayerRepository()
-        val viewModel = RoundInputViewModel(gameRepository, playerRepository)
+        val viewModel = RoundInputViewModel(gameRepository, playerRepository, initialState)
         lateinit var effects: ReceiveTurbine<RoundInputEffect>
     }
 
-    private suspend fun TestScope.withFixture(block: suspend Fixture.() -> Unit) {
+    private suspend fun TestScope.withFixture(
+        initialState: RoundInputState = RoundInputState(),
+        block: suspend Fixture.() -> Unit,
+    ) {
         turbineScope {
-            val fixture = Fixture()
+            val fixture = Fixture(initialState)
             fixture.effects = fixture.viewModel.effects.testIn(backgroundScope)
             fixture.block()
         }
