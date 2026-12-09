@@ -8,7 +8,6 @@ import be.niels.billen.whistscore.feature.game.GameRepository
 import be.niels.billen.whistscore.feature.players.PlayerRepository
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentHashMapOf
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn

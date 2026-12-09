@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
 plugins {
     id("kmp-library")
     id("compose")
@@ -13,7 +11,6 @@ kotlin {
         namespace = "be.niels.billen.whistscore.feature.rounds.presentation"
     }
 
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         // not in the kotlin script: skiko wasm cannot load under Node
         nodejs {

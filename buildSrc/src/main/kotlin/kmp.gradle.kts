@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     id("kmp-lint")
@@ -17,7 +15,6 @@ kotlin {
 
     jvm()
 
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         nodejs()
         compilerOptions { optIn.add("kotlin.js.ExperimentalWasmJsInterop") }

@@ -29,6 +29,8 @@ private val TextFieldHeight = 40.dp
 private val TextFieldBorderWidth = 1.dp
 private val TextFieldFocusRingWidth = 2.dp
 
+// Callers pass TextFieldValue, so the deprecated BasicTextField overload stays.
+@Suppress("DEPRECATION")
 @Composable
 fun TextField(
     value: TextFieldValue,

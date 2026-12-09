@@ -1,3 +1,7 @@
+// detekt alpha.7's type-resolution UnusedImport falsely reports turbine's testIn
+// extension unused; it is used in withFixture below.
+@file:Suppress("UnusedImport")
+
 package be.niels.billen.whistscore.feature.roundinput
 
 import app.cash.turbine.ReceiveTurbine
@@ -361,7 +365,9 @@ class RoundInputViewModelTest : FreeSpec() {
         }
     }
 
-    private class Fixture(initialState: RoundInputState = RoundInputState()) {
+    private class Fixture(
+        initialState: RoundInputState = RoundInputState(),
+    ) {
         val gameRepository = FakeGameRepository()
         val playerRepository = FakePlayerRepository()
         val viewModel = RoundInputViewModel(gameRepository, playerRepository, initialState)

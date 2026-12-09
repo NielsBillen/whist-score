@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
 plugins {
     alias(libs.plugins.kotlin.serialization)
     id(libs.plugins.kover.get().pluginId)
@@ -14,7 +12,6 @@ kotlin {
         namespace = "be.niels.billen.whistscore.feature.app.presentation"
     }
 
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         // not in the kotlin script: skiko wasm cannot load under Node
         nodejs {

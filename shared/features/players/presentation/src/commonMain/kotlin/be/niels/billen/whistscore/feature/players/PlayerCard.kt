@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import be.niels.billen.whistscore.feature.core.icons.PlayingCard
 import be.niels.billen.whistscore.feature.core.icons.PlayingCardsFan
 import be.niels.billen.whistscore.feature.ui.Style
 

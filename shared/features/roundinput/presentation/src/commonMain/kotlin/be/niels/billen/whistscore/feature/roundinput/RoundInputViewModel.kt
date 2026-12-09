@@ -114,13 +114,21 @@ class RoundInputViewModel(
             val singlePlayer = action.roundType.singlePlayer
             // Re-selecting the pre-filled type (as the edit flow does to advance) keeps the
             // downstream input; a different type invalidates it.
-            if (oldState.roundType == action.roundType) oldState else
+            if (oldState.roundType == action.roundType) {
+                oldState
+            } else {
                 oldState.copy(
                     roundType = action.roundType,
-                    players = if (singlePlayer != oldState.roundType?.singlePlayer) persistentSetOf() else oldState.players,
+                    players =
+                        if (singlePlayer != oldState.roundType?.singlePlayer) {
+                            persistentSetOf()
+                        } else {
+                            oldState.players
+                        },
                     slams = null,
                     bidAchieved = null,
                 )
+            }
         }
 
         when (action.roundType) {

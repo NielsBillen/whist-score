@@ -1,20 +1,14 @@
 package be.niels.billen.whistscore.feature.roundinput
 
-import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import be.niels.billen.whistscore.feature.core.RoundType
 import be.niels.billen.whistscore.feature.ui.ListItem
 import be.niels.billen.whistscore.feature.ui.SelectableCard
@@ -37,7 +31,6 @@ fun RoundTypeInputScreen(
     )
 }
 
-@OptIn(ExperimentalGridApi::class)
 @Composable
 internal fun RoundTypeInputScreen(
     selectedRoundType: RoundType?,
