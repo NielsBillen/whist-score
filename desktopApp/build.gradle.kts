@@ -16,13 +16,13 @@ dependencies {
     implementation(projects.shared.features.game.data)
     implementation(projects.shared.features.players.data)
 
+    // compose.ui supplies the desktop window + all-OS skiko runtime (CMP 1.13), so deprecated currentOs is unneeded.
     implementation(libs.compose.ui)
     implementation(libs.compose.runtime)
     implementation(libs.kotlinx.coroutines.swing)
 
     implementation(libs.koin)
     implementation(libs.multiplatform.settings)
-    implementation(compose.desktop.currentOs)
 }
 
 compose.desktop {
