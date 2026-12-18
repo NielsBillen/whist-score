@@ -25,30 +25,36 @@ import org.koin.compose.viewmodel.koinViewModel
 fun PlayerSelectionScreen(
     onSelectionChange: (PlayerId, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    snapshot: RoundInputState.SelectPlayers? = null,
     viewModel: RoundInputViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     val game by viewModel.game.collectAsState()
     val players by viewModel.players.collectAsState()
+    // Live state while this screen is current; the recorded snapshot once it is leaving, so the
+    // outgoing screen keeps its content while the transition animates.
+    val current = (state as? RoundInputState.SelectPlayers) ?: snapshot
 
-    PlayerSelectionScreen(
-        game = game,
-        players = players,
-        state = state,
-        modifier = modifier,
-        onSelectionChange = onSelectionChange,
-    )
+    if (current != null) {
+        PlayerSelectionScreen(
+            game = game,
+            players = players,
+            selection = current,
+            onSelectionChange = onSelectionChange,
+            modifier = modifier,
+        )
+    }
 }
 
 @Composable
 internal fun PlayerSelectionScreen(
     game: Game,
     players: Players,
-    state: RoundInputState,
+    selection: RoundInputState.SelectPlayers,
     onSelectionChange: (PlayerId, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val roundType = requireNotNull(state.roundType)
+    val roundType = selection.roundType
 
     RoundInputPanel(
         title = "Select players",
@@ -73,14 +79,14 @@ internal fun PlayerSelectionScreen(
             SinglePlayerChoice(
                 game = game,
                 players = players,
-                selectedPlayers = state.players,
+                selectedPlayers = selection.players,
                 onSelection = { onSelectionChange(it, true) },
             )
         } else {
             MultiPlayerChoice(
                 game = game,
                 players = players,
-                selectedPlayers = state.players,
+                selectedPlayers = selection.players,
                 onSelectionChange = onSelectionChange,
             )
         }

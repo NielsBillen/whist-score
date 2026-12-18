@@ -4,6 +4,4 @@ sealed interface RoundInputEffect {
     data class NextScreen(
         val screen: RoundInputScreen,
     ) : RoundInputEffect
-
-    data object PreviousScreen : RoundInputEffect
 }

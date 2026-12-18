@@ -20,15 +20,21 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SlamInputScreen(
     onSlamsChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    snapshot: RoundInputState.SelectSlams? = null,
     viewModel: RoundInputViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    // Live state while this screen is current; the recorded snapshot once it is leaving, so the
+    // outgoing screen keeps its content while the transition animates.
+    val current = (state as? RoundInputState.SelectSlams) ?: snapshot
 
-    SlamInputScreen(
-        selectedSlams = state.slams,
-        onSlamsChange = onSlamsChange,
-        modifier = modifier,
-    )
+    if (current != null) {
+        SlamInputScreen(
+            selectedSlams = current.slams,
+            onSlamsChange = onSlamsChange,
+            modifier = modifier,
+        )
+    }
 }
 
 @Composable

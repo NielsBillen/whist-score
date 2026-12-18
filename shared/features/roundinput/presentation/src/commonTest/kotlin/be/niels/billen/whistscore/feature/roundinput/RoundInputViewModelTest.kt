@@ -31,12 +31,13 @@ class RoundInputViewModelTest : FreeSpec() {
         beforeSpec { Dispatchers.setMain(StandardTestDispatcher()) }
         afterSpec { Dispatchers.resetMain() }
 
-        "selecting a round type clears the old selection and advances to its first screen" - {
+        "selecting a round type advances to its first screen" - {
             "a regular round goes to the player selection" {
                 withFixture {
                     viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
 
-                    viewModel.state.value.roundType shouldBe RoundType.Regular
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectPlayers(RoundType.Regular, persistentSetOf())
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_PLAYERS)
                 }
             }
@@ -45,6 +46,7 @@ class RoundInputViewModelTest : FreeSpec() {
                 withFixture {
                     viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Pass))
 
+                    viewModel.state.value shouldBe RoundInputState.Summary(Round.PassRound)
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY)
                 }
             }
@@ -80,78 +82,108 @@ class RoundInputViewModelTest : FreeSpec() {
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_PLAYERS)
                 }
             }
+        }
 
-            "switching from a regular to a single-player round clears the players" {
-                withFixture {
-                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
-                    effects.awaitItem()
-                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
-                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player2, true))
-
+        "changing the round type carries the players only when the single-player-ness matches" - {
+            "switching from a multi-player to a single-player round clears the players" {
+                withFixture(
+                    initialState =
+                        RoundInputState.from(
+                            Round.Regular(persistentSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8),
+                        ),
+                ) {
                     viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Misere))
 
-                    viewModel.state.value.players
-                        .isEmpty() shouldBe true
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectPlayers(RoundType.Misere, persistentSetOf())
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_PLAYERS)
                 }
             }
 
             "switching between two multi-player rounds keeps the players" {
-                withFixture {
-                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
-                    effects.awaitItem()
-                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
-                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player2, true))
-
+                withFixture(
+                    initialState =
+                        RoundInputState.from(
+                            Round.Regular(persistentSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8),
+                        ),
+                ) {
                     viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Treble))
 
-                    viewModel.state.value.players.size shouldBe 2
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectPlayers(
+                            RoundType.Treble,
+                            persistentSetOf(PlayerId.Player1, PlayerId.Player2),
+                        )
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_PLAYERS)
                 }
             }
 
-            "re-selecting an unchanged round type keeps the downstream input" {
+            "re-selecting the pre-filled type keeps the downstream input" {
                 withFixture(
                     initialState = RoundInputState.from(Round.Abandonce(PlayerId.Player1, playerWon = true)),
                 ) {
-                    // The edit flow restarts at the round type selection; the user
-                    // re-selects the pre-filled type to advance to the player screen.
+                    // The edit flow restarts at the round type; re-selecting the pre-filled
+                    // type carries its players and bid outcome forward.
                     viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Abandonce))
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_PLAYERS)
                     viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_BID_ACHIEVED)
 
-                    viewModel.state.value.bidAchieved shouldBe true
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectBidAchieved(
+                            RoundType.Abandonce,
+                            persistentSetOf(PlayerId.Player1),
+                            true,
+                        )
                 }
             }
         }
 
-        "a single-player selection is exclusive and advances immediately" - {
-            "selecting a second player replaces the first" {
+        "selecting players" - {
+            "a single-player selection advances immediately to the bid-achieved screen" {
                 withFixture {
                     viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Misere))
                     effects.awaitItem()
+
                     viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
-                    effects.awaitItem()
 
-                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player3, true))
-
-                    viewModel.state.value.players shouldBe persistentSetOf(PlayerId.Player3)
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectBidAchieved(
+                            RoundType.Misere,
+                            persistentSetOf(PlayerId.Player1),
+                            null,
+                        )
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_BID_ACHIEVED)
                 }
             }
 
-            "deselecting the only player removes it without advancing" {
+            "a multi-player selection accumulates players without advancing" {
                 withFixture {
-                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Misere))
+                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
+                    effects.awaitItem()
+
+                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
+                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player2, true))
+
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectPlayers(
+                            RoundType.Regular,
+                            persistentSetOf(PlayerId.Player1, PlayerId.Player2),
+                        )
+                    effects.expectNoEvents()
+                }
+            }
+
+            "deselecting a player removes it without advancing" {
+                withFixture {
+                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
                     effects.awaitItem()
                     viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
-                    effects.awaitItem()
 
                     viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, false))
 
-                    viewModel.state.value.players
-                        .isEmpty() shouldBe true
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectPlayers(RoundType.Regular, persistentSetOf())
                     effects.expectNoEvents()
                 }
             }
@@ -167,20 +199,13 @@ class RoundInputViewModelTest : FreeSpec() {
 
                     viewModel.onAction(RoundInputAction.ConfirmPlayers)
 
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectSlams(
+                            RoundType.Regular,
+                            persistentSetOf(PlayerId.Player1, PlayerId.Player2),
+                            null,
+                        )
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_SLAMS)
-                }
-            }
-
-            "an abandonce round goes to the bid-achieved selection" {
-                withFixture {
-                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Abandonce))
-                    effects.awaitItem()
-                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
-                    effects.awaitItem()
-
-                    viewModel.onAction(RoundInputAction.ConfirmPlayers)
-
-                    effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_BID_ACHIEVED)
                 }
             }
 
@@ -193,24 +218,19 @@ class RoundInputViewModelTest : FreeSpec() {
 
                     viewModel.onAction(RoundInputAction.ConfirmPlayers)
 
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectSlams(
+                            RoundType.Treble,
+                            persistentSetOf(PlayerId.Player1, PlayerId.Player2),
+                            null,
+                        )
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SELECT_SLAMS)
-                }
-            }
-
-            "a pass round goes straight to the summary" {
-                withFixture {
-                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Pass))
-                    effects.awaitItem()
-
-                    viewModel.onAction(RoundInputAction.ConfirmPlayers)
-
-                    effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY)
                 }
             }
         }
 
-        "choosing the outcome completes the round state" - {
-            "choosing the slam count goes to the summary with a regular round" {
+        "choosing the outcome completes the round" - {
+            "choosing the slam count builds a regular round" {
                 withFixture {
                     viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
                     effects.awaitItem()
@@ -221,10 +241,9 @@ class RoundInputViewModelTest : FreeSpec() {
 
                     viewModel.onAction(RoundInputAction.SetSlams(8))
 
-                    viewModel.state.value.round shouldBe
-                        Round.Regular(
-                            persistentSetOf(PlayerId.Player1, PlayerId.Player2),
-                            slams = 8,
+                    viewModel.state.value shouldBe
+                        RoundInputState.Summary(
+                            Round.Regular(persistentSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8),
                         )
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY)
                 }
@@ -236,12 +255,11 @@ class RoundInputViewModelTest : FreeSpec() {
                     effects.awaitItem()
                     viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
                     effects.awaitItem()
-                    viewModel.onAction(RoundInputAction.ConfirmPlayers)
-                    effects.awaitItem()
 
                     viewModel.onAction(RoundInputAction.SetBidAchieved(false))
 
-                    viewModel.state.value.round shouldBe Round.Abandonce(PlayerId.Player1, playerWon = false)
+                    viewModel.state.value shouldBe
+                        RoundInputState.Summary(Round.Abandonce(PlayerId.Player1, playerWon = false))
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY)
                 }
             }
@@ -257,10 +275,9 @@ class RoundInputViewModelTest : FreeSpec() {
 
                     viewModel.onAction(RoundInputAction.SetSlams(0))
 
-                    viewModel.state.value.round shouldBe
-                        Round.Regular(
-                            persistentSetOf(PlayerId.Player1, PlayerId.Player2),
-                            slams = 0,
+                    viewModel.state.value shouldBe
+                        RoundInputState.Summary(
+                            Round.Regular(persistentSetOf(PlayerId.Player1, PlayerId.Player2), slams = 0),
                         )
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY)
                 }
@@ -277,21 +294,66 @@ class RoundInputViewModelTest : FreeSpec() {
 
                     viewModel.onAction(RoundInputAction.SetSlams(13))
 
-                    viewModel.state.value.round shouldBe
-                        Round.Regular(
-                            persistentSetOf(PlayerId.Player1, PlayerId.Player2),
-                            slams = 13,
+                    viewModel.state.value shouldBe
+                        RoundInputState.Summary(
+                            Round.Regular(persistentSetOf(PlayerId.Player1, PlayerId.Player2), slams = 13),
                         )
                     effects.awaitItem() shouldBe RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY)
                 }
             }
         }
 
-        "backing out emits the previous-screen effect" {
-            withFixture {
-                viewModel.onAction(RoundInputAction.PreviousScreen)
+        "going back mirrors the state to the position behind" - {
+            "from the player selection it returns to the round type" {
+                withFixture {
+                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
+                    effects.awaitItem()
 
-                effects.awaitItem() shouldBe RoundInputEffect.PreviousScreen
+                    viewModel.onAction(RoundInputAction.GoBack)
+
+                    viewModel.state.value shouldBe RoundInputState.SelectRoundType(prefilled = null)
+                }
+            }
+
+            "from the slam selection it returns to the player selection" {
+                withFixture {
+                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
+                    effects.awaitItem()
+                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
+                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player2, true))
+                    viewModel.onAction(RoundInputAction.ConfirmPlayers)
+                    effects.awaitItem()
+
+                    viewModel.onAction(RoundInputAction.GoBack)
+
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectPlayers(
+                            RoundType.Regular,
+                            persistentSetOf(PlayerId.Player1, PlayerId.Player2),
+                        )
+                }
+            }
+
+            "from the summary it rebuilds the inputs of the round" {
+                withFixture {
+                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
+                    effects.awaitItem()
+                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
+                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player2, true))
+                    viewModel.onAction(RoundInputAction.ConfirmPlayers)
+                    effects.awaitItem()
+                    viewModel.onAction(RoundInputAction.SetSlams(8))
+                    effects.awaitItem()
+
+                    viewModel.onAction(RoundInputAction.GoBack)
+
+                    viewModel.state.value shouldBe
+                        RoundInputState.SelectSlams(
+                            RoundType.Regular,
+                            persistentSetOf(PlayerId.Player1, PlayerId.Player2),
+                            8,
+                        )
+                }
             }
         }
 
@@ -326,47 +388,10 @@ class RoundInputViewModelTest : FreeSpec() {
                 }
             }
         }
-
-        "an unfinished round does not build a round" - {
-            "a regular round without slams builds nothing" {
-                withFixture {
-                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Regular))
-                    effects.awaitItem()
-                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
-                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player2, true))
-                    viewModel.onAction(RoundInputAction.ConfirmPlayers)
-                    effects.awaitItem()
-
-                    viewModel.state.value.round shouldBe null
-                }
-            }
-
-            "a single-player round without a bid outcome builds nothing" {
-                withFixture {
-                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Misere))
-                    effects.awaitItem()
-                    viewModel.onAction(RoundInputAction.SetPlayerSelected(PlayerId.Player1, true))
-                    effects.awaitItem()
-                    viewModel.onAction(RoundInputAction.ConfirmPlayers)
-                    effects.awaitItem()
-
-                    viewModel.state.value.round shouldBe null
-                }
-            }
-
-            "a pass round builds a pass round without any input" {
-                withFixture {
-                    viewModel.onAction(RoundInputAction.SetRoundType(RoundType.Pass))
-                    effects.awaitItem()
-
-                    viewModel.state.value.round shouldBe Round.PassRound
-                }
-            }
-        }
     }
 
     private class Fixture(
-        initialState: RoundInputState = RoundInputState(),
+        initialState: RoundInputState = RoundInputState.SelectRoundType(),
     ) {
         val gameRepository = FakeGameRepository()
         val playerRepository = FakePlayerRepository()
@@ -375,7 +400,7 @@ class RoundInputViewModelTest : FreeSpec() {
     }
 
     private suspend fun TestScope.withFixture(
-        initialState: RoundInputState = RoundInputState(),
+        initialState: RoundInputState = RoundInputState.SelectRoundType(),
         block: suspend Fixture.() -> Unit,
     ) {
         turbineScope {

@@ -25,7 +25,7 @@ sealed interface RoundInputAction {
         val bidAchieved: Boolean,
     ) : RoundInputAction
 
-    data object PreviousScreen : RoundInputAction
+    data object GoBack : RoundInputAction
 
     data object ConfirmPlayers : RoundInputAction
 }

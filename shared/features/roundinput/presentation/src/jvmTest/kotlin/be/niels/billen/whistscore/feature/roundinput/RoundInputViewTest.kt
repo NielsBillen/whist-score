@@ -1,5 +1,6 @@
 package be.niels.billen.whistscore.feature.roundinput
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,10 +28,15 @@ import org.koin.dsl.module
 
 @OptIn(ExperimentalTestApi::class)
 class RoundInputViewTest : FreeSpec() {
-    private val regularTwoPlayers =
-        RoundInputState(
-            roundType = RoundType.Regular,
-            players = persistentSetOf(PlayerId.Player1, PlayerId.Player2),
+    private val selectPlayersRegular =
+        RoundInputState.SelectPlayers(RoundType.Regular, persistentSetOf())
+
+    private val selectPlayersMisere =
+        RoundInputState.SelectPlayers(RoundType.Misere, persistentSetOf())
+
+    private val summaryRegular =
+        RoundInputState.Summary(
+            Round.Regular(persistentSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8),
         )
 
     init {
@@ -71,7 +77,7 @@ class RoundInputViewTest : FreeSpec() {
         "a multi-player selection offers a next button that confirms the players" {
             var confirmed = false
             withRoundInput(
-                initialState = RoundInputState(roundType = RoundType.Regular),
+                initialState = selectPlayersRegular,
                 onAction = { action -> confirmed = action == RoundInputAction.ConfirmPlayers },
             ) {
                 onNodeWithText("Player 1").performClick()
@@ -83,19 +89,40 @@ class RoundInputViewTest : FreeSpec() {
         }
 
         "the next button is disabled while no player is selected" {
-            withRoundInput(initialState = RoundInputState(roundType = RoundType.Regular)) {
+            withRoundInput(initialState = selectPlayersRegular) {
                 onNodeWithText("Next").assertIsNotEnabled()
             }
         }
 
+        "the next button stays disabled for treble until two players are selected" {
+            withRoundInput(
+                initialState =
+                    RoundInputState.SelectPlayers(RoundType.Treble, persistentSetOf(PlayerId.Player1)),
+            ) {
+                onNodeWithText("Next").assertIsNotEnabled()
+            }
+        }
+
+        "the next button enables for treble once two players are selected" {
+            withRoundInput(
+                initialState =
+                    RoundInputState.SelectPlayers(
+                        RoundType.Treble,
+                        persistentSetOf(PlayerId.Player1, PlayerId.Player2),
+                    ),
+            ) {
+                onNodeWithText("Next").assertIsEnabled()
+            }
+        }
+
         "a single-player selection shows no next button" {
-            withRoundInput(initialState = RoundInputState(roundType = RoundType.Misere)) {
+            withRoundInput(initialState = selectPlayersMisere) {
                 onNodeWithText("Next").assertDoesNotExist()
             }
         }
 
         "changing the player selection re-renders the current screen" {
-            withRoundInput(initialState = RoundInputState(roundType = RoundType.Regular)) {
+            withRoundInput(initialState = selectPlayersRegular) {
                 onNodeWithText("Player 1").assertIsEnabled()
                 onNodeWithText("Player 2").assertIsEnabled()
                 onNodeWithText("Player 3").assertIsEnabled()
@@ -113,17 +140,36 @@ class RoundInputViewTest : FreeSpec() {
         }
 
         "selecting a single player advances to the bid achieved screen" {
-            withRoundInput(initialState = RoundInputState(roundType = RoundType.Misere)) {
+            withRoundInput(initialState = selectPlayersMisere) {
                 onNodeWithText("Player 1").performClick()
                 waitForIdle()
                 onNodeWithText("Bid Achieved").assertIsDisplayed()
             }
         }
 
+        "the outgoing player screen renders its snapshot while the live state has advanced" {
+            withViewModel(
+                initialState =
+                    RoundInputState.SelectSlams(
+                        RoundType.Misere,
+                        persistentSetOf(PlayerId.Player1),
+                    ),
+                content = { viewModel ->
+                    PlayerSelectionScreen(
+                        onSelectionChange = { _, _ -> },
+                        viewModel = viewModel,
+                        snapshot = selectPlayersMisere,
+                    )
+                },
+            ) {
+                onNodeWithText("Player 1").assertIsDisplayed()
+            }
+        }
+
         "the summary saves the built round" {
             var saved: Round? = null
             withRoundInput(
-                initialState = regularTwoPlayers.copy(slams = 8),
+                initialState = summaryRegular,
                 onSave = { saved = it },
             ) {
                 onNodeWithText("Save").performClick()
@@ -133,7 +179,7 @@ class RoundInputViewTest : FreeSpec() {
         }
 
         "the summary shows the round points for every player in the game" {
-            withRoundInput(initialState = regularTwoPlayers.copy(slams = 8)) {
+            withRoundInput(initialState = summaryRegular) {
                 for (name in listOf("Player 1", "Player 2", "Player 3", "Player 4")) {
                     onNodeWithText(name).assertIsDisplayed()
                 }
@@ -142,10 +188,31 @@ class RoundInputViewTest : FreeSpec() {
     }
 
     private fun withRoundInput(
-        initialState: RoundInputState = RoundInputState(),
+        initialState: RoundInputState = RoundInputState.SelectRoundType(),
         onCancel: () -> Unit = {},
         onSave: (Round) -> Unit = {},
         onAction: (RoundInputAction) -> Unit = {},
+        block: suspend ComposeUiTest.() -> Unit,
+    ) {
+        withViewModel(
+            initialState = initialState,
+            content = { viewModel ->
+                RoundInputView(
+                    actions = RoundInputActions(onCancel = onCancel, onSave = onSave),
+                    onAction = { action ->
+                        onAction(action)
+                        viewModel.onAction(action)
+                    },
+                    viewModel = viewModel,
+                )
+            },
+            block = block,
+        )
+    }
+
+    private fun withViewModel(
+        initialState: RoundInputState,
+        content: @Composable (RoundInputViewModel) -> Unit,
         block: suspend ComposeUiTest.() -> Unit,
     ) {
         val testModule =
@@ -158,17 +225,7 @@ class RoundInputViewTest : FreeSpec() {
         startKoin { modules(testModule) }
         try {
             runComposeUiTest {
-                setContent {
-                    val viewModel = koinViewModel<RoundInputViewModel>()
-                    RoundInputView(
-                        actions = RoundInputActions(onCancel = onCancel, onSave = onSave),
-                        onAction = { action ->
-                            onAction(action)
-                            viewModel.onAction(action)
-                        },
-                        viewModel = viewModel,
-                    )
-                }
+                setContent { content(koinViewModel<RoundInputViewModel>()) }
                 block()
             }
         } finally {

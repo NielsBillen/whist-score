@@ -3,7 +3,7 @@ package be.niels.billen.whistscore.feature.roundinput
 import be.niels.billen.whistscore.feature.core.PlayerId
 import be.niels.billen.whistscore.feature.core.Round
 import be.niels.billen.whistscore.feature.core.RoundType
-import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FreeSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
@@ -12,11 +12,6 @@ import kotlinx.collections.immutable.persistentSetOf
 class RoundInputStateTest : FreeSpec() {
     private val twoPlayers = persistentSetOf(PlayerId.Player1, PlayerId.Player2)
     private val playerOne = persistentSetOf(PlayerId.Player1)
-    private val regularPlayers =
-        RoundInputState(
-            roundType = RoundType.Regular,
-            players = twoPlayers,
-        )
 
     private val existingRounds =
         persistentListOf(
@@ -31,200 +26,111 @@ class RoundInputStateTest : FreeSpec() {
         )
 
     init {
-        "an empty state builds no round" {
-            val state = RoundInputState()
-
-            state.round shouldBe null
+        "each position exposes its own screen" {
+            RoundInputState.SelectRoundType().screen shouldBe RoundInputScreen.SELECT_ROUND_TYPE
+            RoundInputState.SelectPlayers(RoundType.Regular).screen shouldBe RoundInputScreen.SELECT_PLAYERS
+            RoundInputState.SelectSlams(RoundType.Regular, twoPlayers).screen shouldBe RoundInputScreen.SELECT_SLAMS
+            RoundInputState.SelectBidAchieved(RoundType.Misere, playerOne).screen shouldBe
+                RoundInputScreen.SELECT_BID_ACHIEVED
+            RoundInputState.Summary(Round.PassRound).screen shouldBe RoundInputScreen.SUMMARY
         }
 
-        "a pass round type builds the pass round regardless of the other input" {
-            val state = RoundInputState(roundType = RoundType.Pass)
-
-            state.round shouldBe Round.PassRound
+        "adding starts at the round type with nothing pre-filled" {
+            RoundInputState.from(null) shouldBe RoundInputState.SelectRoundType(prefilled = null)
         }
 
-        "a round type without any selected player builds no round" {
-            val state = RoundInputState(roundType = RoundType.Regular)
-
-            state.round shouldBe null
-        }
-
-        "a regular round builds once its slam count is known" - {
-            "with a slam count it builds the regular round" {
-                val state = RoundInputState(roundType = RoundType.Regular, players = twoPlayers, slams = 8)
-
-                state.round shouldBe Round.Regular(twoPlayers, slams = 8)
-            }
-
-            "without a slam count it builds nothing" {
-                val state = RoundInputState(roundType = RoundType.Regular, players = twoPlayers)
-
-                state.round shouldBe null
-            }
-        }
-
-        "a treble round builds once its slam count is known" - {
-            "with a slam count it builds the treble round" {
-                val state = RoundInputState(roundType = RoundType.Treble, players = twoPlayers, slams = 8)
-
-                state.round shouldBe Round.Treble(twoPlayers, slams = 8)
-            }
-
-            "without a slam count it builds nothing" {
-                val state = RoundInputState(roundType = RoundType.Treble, players = twoPlayers)
-
-                state.round shouldBe null
-            }
-        }
-
-        "an abandonce round builds once the bid outcome is known" - {
-            "a made bid builds a won abandonce" {
-                val state =
-                    RoundInputState(
-                        roundType = RoundType.Abandonce,
-                        players = playerOne,
-                        bidAchieved = true,
-                    )
-
-                state.round shouldBe Round.Abandonce(PlayerId.Player1, playerWon = true)
-            }
-
-            "a missed bid builds a failed abandonce" {
-                val state =
-                    RoundInputState(
-                        roundType = RoundType.Abandonce,
-                        players = playerOne,
-                        bidAchieved = false,
-                    )
-
-                state.round shouldBe Round.Abandonce(PlayerId.Player1, playerWon = false)
-            }
-
-            "without a bid outcome it builds nothing" {
-                val state = RoundInputState(roundType = RoundType.Abandonce, players = playerOne)
-
-                state.round shouldBe null
-            }
-        }
-
-        "an abandonce in trump round builds the in-trump variant from its first player" {
-            val state =
-                RoundInputState(
-                    roundType = RoundType.AbandonceInTrump,
-                    players = playerOne,
-                    bidAchieved = true,
-                )
-
-            state.round shouldBe Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)
-        }
-
-        "a misere round builds once the bid outcome is known" - {
-            "taking no slams builds a won misere" {
-                val state = RoundInputState(roundType = RoundType.Misere, players = playerOne, bidAchieved = true)
-
-                state.round shouldBe Round.Misere(PlayerId.Player1, playerWon = true)
-            }
-
-            "taking a slam builds a failed misere" {
-                val state = RoundInputState(roundType = RoundType.Misere, players = playerOne, bidAchieved = false)
-
-                state.round shouldBe Round.Misere(PlayerId.Player1, playerWon = false)
-            }
-
-            "without a bid outcome it builds nothing" {
-                val state = RoundInputState(roundType = RoundType.Misere, players = playerOne)
-
-                state.round shouldBe null
-            }
-        }
-
-        "an open misere round builds once the bid outcome is known" - {
-            "taking no slams builds a won open misere" {
-                val state =
-                    RoundInputState(
-                        roundType = RoundType.OpenMisere,
-                        players = playerOne,
-                        bidAchieved = true,
-                    )
-
-                state.round shouldBe Round.OpenMisere(PlayerId.Player1, playerWon = true)
-            }
-
-            "taking a slam builds a failed open misere" {
-                val state =
-                    RoundInputState(
-                        roundType = RoundType.OpenMisere,
-                        players = playerOne,
-                        bidAchieved = false,
-                    )
-
-                state.round shouldBe Round.OpenMisere(PlayerId.Player1, playerWon = false)
-            }
-
-            "without a bid outcome it builds nothing" {
-                val state = RoundInputState(roundType = RoundType.OpenMisere, players = playerOne)
-
-                state.round shouldBe null
-            }
-        }
-
-        "a solo slim round builds once the bid outcome is known" - {
-            "taking all slams builds a won solo slim" {
-                val state = RoundInputState(roundType = RoundType.SoloSlim, players = playerOne, bidAchieved = true)
-
-                state.round shouldBe Round.SoloSlim(PlayerId.Player1, playerWon = true)
-            }
-
-            "missing the slams builds a failed solo slim" {
-                val state = RoundInputState(roundType = RoundType.SoloSlim, players = playerOne, bidAchieved = false)
-
-                state.round shouldBe Round.SoloSlim(PlayerId.Player1, playerWon = false)
-            }
-
-            "without a bid outcome it builds nothing" {
-                val state = RoundInputState(roundType = RoundType.SoloSlim, players = playerOne)
-
-                state.round shouldBe null
-            }
-        }
-
-        "the screen to resume on is derived from how much of the round is complete" - {
-            "an empty state resumes on the round type selection" {
-                RoundInputState().screen shouldBe RoundInputScreen.SELECT_ROUND_TYPE
-            }
-
-            "an unfinished regular round resumes on the player selection" {
-                RoundInputState(roundType = RoundType.Regular).screen shouldBe RoundInputScreen.SELECT_PLAYERS
-            }
-
-            "a regular round with players but no slam count resumes on the slam selection" {
-                regularPlayers.screen shouldBe RoundInputScreen.SELECT_SLAMS
-            }
-
-            "an unfinished single-player round resumes on the bid selection" {
-                RoundInputState(roundType = RoundType.Misere, players = playerOne).screen shouldBe
-                    RoundInputScreen.SELECT_BID_ACHIEVED
-            }
-
-            "a pass round resumes on the summary" {
-                RoundInputState(roundType = RoundType.Pass).screen shouldBe RoundInputScreen.SUMMARY
-            }
-
-            "a complete round resumes on the summary" {
-                RoundInputState(
-                    roundType = RoundType.Misere,
-                    players = playerOne,
-                    bidAchieved = true,
-                ).screen shouldBe RoundInputScreen.SUMMARY
-            }
-        }
-
-        "editing an existing round resumes on the round type selection, keeping the round" - {
+        "editing restarts at the round type with the round pre-filled" {
             for (existingRound in existingRounds) {
-                assertSoftly(RoundInputState.from(existingRound)) { state ->
-                    state.screen shouldBe RoundInputScreen.SELECT_ROUND_TYPE
-                    state.round shouldBe existingRound
+                RoundInputState.from(existingRound) shouldBe
+                    RoundInputState.SelectRoundType(prefilled = existingRound)
+            }
+        }
+
+        "assembleRound builds each round type from the inputs it needs" - {
+            "a pass round needs no input" {
+                assembleRound(RoundType.Pass, persistentSetOf(), null, null) shouldBe Round.PassRound
+            }
+
+            "a regular round builds from its players and slam count" {
+                assembleRound(RoundType.Regular, twoPlayers, slams = 8, bidAchieved = null) shouldBe
+                    Round.Regular(twoPlayers, slams = 8)
+            }
+
+            "a treble round builds from its players and slam count" {
+                assembleRound(RoundType.Treble, twoPlayers, slams = 8, bidAchieved = null) shouldBe
+                    Round.Treble(twoPlayers, slams = 8)
+            }
+
+            "an abandonce round builds from its first player and the bid outcome" - {
+                "a made bid builds a won abandonce" {
+                    assembleRound(RoundType.Abandonce, playerOne, null, true) shouldBe
+                        Round.Abandonce(PlayerId.Player1, playerWon = true)
                 }
+
+                "a missed bid builds a failed abandonce" {
+                    assembleRound(RoundType.Abandonce, playerOne, null, false) shouldBe
+                        Round.Abandonce(PlayerId.Player1, playerWon = false)
+                }
+            }
+
+            "an abandonce in trump round builds the in-trump variant from its first player" {
+                assembleRound(RoundType.AbandonceInTrump, playerOne, null, true) shouldBe
+                    Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)
+            }
+
+            "a misere round builds from its first player and the bid outcome" {
+                assembleRound(RoundType.Misere, playerOne, null, true) shouldBe
+                    Round.Misere(PlayerId.Player1, playerWon = true)
+            }
+
+            "an open misere round builds from its first player and the bid outcome" {
+                assembleRound(RoundType.OpenMisere, playerOne, null, true) shouldBe
+                    Round.OpenMisere(PlayerId.Player1, playerWon = true)
+            }
+
+            "a solo slim round builds from its first player and the bid outcome" {
+                assembleRound(RoundType.SoloSlim, playerOne, null, true) shouldBe
+                    Round.SoloSlim(PlayerId.Player1, playerWon = true)
+            }
+        }
+
+        "assembleRound refuses a type whose input is missing" - {
+            "a regular round without a slam count" {
+                shouldThrow<IllegalArgumentException> {
+                    assembleRound(RoundType.Regular, twoPlayers, slams = null, bidAchieved = null)
+                }
+            }
+
+            "a single-player round without a bid outcome" {
+                shouldThrow<IllegalArgumentException> {
+                    assembleRound(RoundType.Misere, playerOne, slams = null, bidAchieved = null)
+                }
+            }
+        }
+
+        "typeOf names the round type a finished round was played as" {
+            typeOf(Round.PassRound) shouldBe RoundType.Pass
+            typeOf(Round.Regular(twoPlayers, slams = 8)) shouldBe RoundType.Regular
+            typeOf(Round.Treble(twoPlayers, slams = 8)) shouldBe RoundType.Treble
+            typeOf(Round.Abandonce(PlayerId.Player1, playerWon = true)) shouldBe RoundType.Abandonce
+            typeOf(Round.AbandonceInTrump(PlayerId.Player1, playerWon = true)) shouldBe
+                RoundType.AbandonceInTrump
+            typeOf(Round.Misere(PlayerId.Player1, playerWon = true)) shouldBe RoundType.Misere
+            typeOf(Round.OpenMisere(PlayerId.Player1, playerWon = true)) shouldBe RoundType.OpenMisere
+            typeOf(Round.SoloSlim(PlayerId.Player1, playerWon = true)) shouldBe RoundType.SoloSlim
+        }
+
+        "playersOf carries the players a finished round involved" - {
+            "a pass round involves no players" {
+                playersOf(Round.PassRound).isEmpty() shouldBe true
+            }
+
+            "a multi-player round carries its player set" {
+                playersOf(Round.Regular(twoPlayers, slams = 8)) shouldBe twoPlayers
+            }
+
+            "a single-player round carries its one player" {
+                playersOf(Round.Abandonce(PlayerId.Player1, playerWon = true)) shouldBe playerOne
             }
         }
     }

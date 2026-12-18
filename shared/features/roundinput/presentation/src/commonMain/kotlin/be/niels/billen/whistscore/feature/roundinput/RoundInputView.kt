@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -64,17 +67,12 @@ internal fun RoundInputView(
     val state by viewModel.state.collectAsState()
 
     // Keyed on the pre-filled round so the back stack re-seeds once the game flow has
-    // resolved initialRound. The VM is keyed on the same round (App.kt), so when the
-    // seed re-runs on that re-creation the VM is already pre-filled; seeding from its
-    // state (the single source of truth for the flow) is correct and also covers the
-    // incomplete pre-filled states the tests construct directly.
+    // resolved initialRound. The VM is keyed on the same round (App.kt), so when the seed
+    // re-runs on that re-creation the VM is already pre-filled; seeding from its state (the
+    // single source of truth for the flow) is correct and covers the incomplete pre-filled
+    // states the tests construct directly.
     key(initialRound) {
-        val backStack =
-            remember {
-                val list = mutableStateListOf<RoundInputScreen>()
-                list.addAll(viewModel.state.value.screenHistory)
-                list
-            }
+        val backStack = remember { mutableStateListOf(viewModel.state.value.screen) }
 
         Column(
             modifier = modifier,
@@ -96,11 +94,19 @@ internal fun RoundInputView(
                         ButtonRowActions(
                             onBack = {
                                 when (screen) {
-                                    RoundInputScreen.SELECT_ROUND_TYPE -> actions.onCancel()
-                                    else -> if (backStack.isNotEmpty()) backStack.removeLast()
+                                    RoundInputScreen.SELECT_ROUND_TYPE -> {
+                                        actions.onCancel()
+                                    }
+
+                                    else -> {
+                                        backStack.removeLast()
+                                        onAction(RoundInputAction.GoBack)
+                                    }
                                 }
                             },
-                            onSave = { state.round?.let(actions.onSave) },
+                            onSave = {
+                                (state as? RoundInputState.Summary)?.let { actions.onSave(it.round) }
+                            },
                             onDelete = actions.onDelete,
                         ),
                     state = state,
@@ -126,11 +132,17 @@ private fun RoundInputScreens(
     viewModel: RoundInputViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val state by viewModel.state.collectAsState()
+    // Each position's state, recorded while it is current. A screen that is leaving renders its
+    // snapshot instead of the advanced live state, so it keeps its content while the transition
+    // animates instead of going blank.
+    val snapshots = remember { mutableStateMapOf<RoundInputScreen, RoundInputState>() }
+    SideEffect { snapshots[state.screen] = state }
+
     LaunchedEffect(effects) {
         effects.collect { effect ->
             when (effect) {
                 is RoundInputEffect.NextScreen -> backStack.add(effect.screen)
-                RoundInputEffect.PreviousScreen -> if (!backStack.isEmpty()) backStack.removeLastOrNull()
             }
         }
     }
@@ -139,7 +151,7 @@ private fun RoundInputScreens(
         backStack = backStack,
         modifier = modifier,
         contentAlignment = Alignment.Center,
-        entryProvider = { key -> screenEntry(key, onAction, viewModel) },
+        entryProvider = { key -> screenEntry(key, onAction, viewModel, snapshots) },
         transitionSpec = slideTransition(1),
         popTransitionSpec = slideTransition(-1),
     )
@@ -149,11 +161,13 @@ private fun screenEntry(
     key: RoundInputScreen,
     onAction: (RoundInputAction) -> Unit,
     viewModel: RoundInputViewModel,
+    snapshots: SnapshotStateMap<RoundInputScreen, RoundInputState>,
 ): NavEntry<RoundInputScreen> =
     NavEntry(key) {
         when (key) {
             RoundInputScreen.SELECT_ROUND_TYPE -> {
                 RoundTypeInputScreen(
+                    snapshot = snapshots[key] as? RoundInputState.SelectRoundType,
                     modifier = screenModifier,
                     onRoundTypeChange = { type -> onAction(RoundInputAction.SetRoundType(type)) },
                     viewModel = viewModel,
@@ -162,6 +176,7 @@ private fun screenEntry(
 
             RoundInputScreen.SELECT_PLAYERS -> {
                 PlayerSelectionScreen(
+                    snapshot = snapshots[key] as? RoundInputState.SelectPlayers,
                     modifier = screenModifier,
                     onSelectionChange = { id, selected ->
                         onAction(
@@ -177,6 +192,7 @@ private fun screenEntry(
 
             RoundInputScreen.SELECT_SLAMS -> {
                 SlamInputScreen(
+                    snapshot = snapshots[key] as? RoundInputState.SelectSlams,
                     modifier = screenModifier,
                     onSlamsChange = { slams -> onAction(RoundInputAction.SetSlams(slams)) },
                     viewModel = viewModel,
@@ -185,6 +201,7 @@ private fun screenEntry(
 
             RoundInputScreen.SELECT_BID_ACHIEVED -> {
                 BidAchievedInput(
+                    snapshot = snapshots[key] as? RoundInputState.SelectBidAchieved,
                     modifier = screenModifier,
                     onBidAchievedChange = { achieved -> onAction(RoundInputAction.SetBidAchieved(achieved)) },
                     viewModel = viewModel,
@@ -193,6 +210,7 @@ private fun screenEntry(
 
             RoundInputScreen.SUMMARY -> {
                 SummaryScreen(
+                    snapshot = snapshots[key] as? RoundInputState.Summary,
                     modifier = screenModifier,
                     viewModel = viewModel,
                 )
@@ -248,9 +266,9 @@ private fun ButtonRow(
                 }
 
                 RoundInputScreen.SELECT_PLAYERS -> {
-                    if (state.roundType?.singlePlayer != true) {
+                    if (state is RoundInputState.SelectPlayers && !state.roundType.singlePlayer) {
                         NextButton(
-                            enabled = state.players.isNotEmpty(),
+                            enabled = state.players.size in state.roundType.playerCountRange,
                             onClick = { onAction(RoundInputAction.ConfirmPlayers) },
                         )
                     }

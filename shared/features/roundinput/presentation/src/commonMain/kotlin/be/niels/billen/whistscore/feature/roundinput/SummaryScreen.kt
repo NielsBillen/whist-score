@@ -22,20 +22,26 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SummaryScreen(
     modifier: Modifier = Modifier,
+    snapshot: RoundInputState.Summary? = null,
     viewModel: RoundInputViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     val game by viewModel.game.collectAsState()
     val players by viewModel.players.collectAsState()
+    // Live state while this screen is current; the recorded snapshot once it is leaving, so the
+    // outgoing screen keeps its content while the transition animates.
+    val current = (state as? RoundInputState.Summary) ?: snapshot
 
-    SummaryScreen(modifier = modifier, game = game, players = players, round = state.round)
+    if (current != null) {
+        SummaryScreen(modifier = modifier, game = game, players = players, round = current.round)
+    }
 }
 
 @Composable
 internal fun SummaryScreen(
     game: Game,
     players: Players,
-    round: Round?,
+    round: Round,
     modifier: Modifier = Modifier,
 ) {
     RoundInputPanel(
@@ -43,11 +49,7 @@ internal fun SummaryScreen(
         description = "Score changes from this round",
         modifier = modifier,
     ) {
-        if (round == null) {
-            Text("Invalid round")
-        } else {
-            RoundSummary(round = round, game = game, players = players)
-        }
+        RoundSummary(round = round, game = game, players = players)
     }
 }
 
@@ -61,12 +63,9 @@ private fun RoundSummary(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Style.Dimensions.paddingMedium),
     ) {
-        val nextGame = game + round
-        val roundIndex = nextGame.rounds.lastIndex
-
         for (playerId in game.order) {
             if (playerId !in players) continue
-            val points = nextGame.rounds.points(roundIndex, playerId)
+            val points = game.pointsForAdding(round, playerId)
 
             Card {
                 Row(Modifier.padding(Style.Dimensions.paddingLarge)) {

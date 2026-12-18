@@ -19,14 +19,21 @@ import org.koin.compose.viewmodel.koinViewModel
 fun BidAchievedInput(
     onBidAchievedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    snapshot: RoundInputState.SelectBidAchieved? = null,
     viewModel: RoundInputViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    BidAchievedInput(
-        bidAchieved = state.bidAchieved,
-        onBidAchievedChange = onBidAchievedChange,
-        modifier = modifier,
-    )
+    // Live state while this screen is current; the recorded snapshot once it is leaving, so the
+    // outgoing screen keeps its content while the transition animates.
+    val current = (state as? RoundInputState.SelectBidAchieved) ?: snapshot
+
+    if (current != null) {
+        BidAchievedInput(
+            bidAchieved = current.bidAchieved,
+            onBidAchievedChange = onBidAchievedChange,
+            modifier = modifier,
+        )
+    }
 }
 
 @Composable

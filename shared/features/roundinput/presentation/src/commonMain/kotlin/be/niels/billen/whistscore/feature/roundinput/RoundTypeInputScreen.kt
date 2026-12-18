@@ -20,15 +20,21 @@ import org.koin.compose.viewmodel.koinViewModel
 fun RoundTypeInputScreen(
     onRoundTypeChange: (RoundType) -> Unit,
     modifier: Modifier = Modifier,
+    snapshot: RoundInputState.SelectRoundType? = null,
     viewModel: RoundInputViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    // Live state while this screen is current; the recorded snapshot once it is leaving, so the
+    // outgoing screen keeps its content while the transition animates.
+    val current = (state as? RoundInputState.SelectRoundType) ?: snapshot
 
-    RoundTypeInputScreen(
-        selectedRoundType = state.roundType,
-        onRoundTypeChange = onRoundTypeChange,
-        modifier = modifier,
-    )
+    if (current != null) {
+        RoundTypeInputScreen(
+            selectedRoundType = current.prefilled?.let(::typeOf),
+            onRoundTypeChange = onRoundTypeChange,
+            modifier = modifier,
+        )
+    }
 }
 
 @Composable

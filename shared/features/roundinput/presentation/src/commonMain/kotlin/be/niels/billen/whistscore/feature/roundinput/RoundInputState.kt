@@ -12,197 +12,96 @@ import be.niels.billen.whistscore.feature.core.Round.Regular
 import be.niels.billen.whistscore.feature.core.Round.SoloSlim
 import be.niels.billen.whistscore.feature.core.Round.Treble
 import be.niels.billen.whistscore.feature.core.RoundType
-import be.niels.billen.whistscore.feature.core.WinCondition
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
 
+// The wizard's current position plus the inputs gathered so far. One variant per position,
+// so an invalid combination of inputs is unrepresentable.
 @Immutable
-data class RoundInputState(
-    val roundType: RoundType? = null,
-    val players: PersistentSet<PlayerId> = persistentSetOf(),
-    val bidAchieved: Boolean? = null,
-    val slams: Int? = null,
-    // Editing restarts the flow at the round type selection even though the round's
-    // data is pre-filled; drives where the screen and back stack are seeded.
-    private val restartFromRoundType: Boolean = false,
-) {
-    val round: Round? by lazy {
-        if (roundType == null) return@lazy null
-        if (roundType == RoundType.Pass) return@lazy PassRound
-        if (players.isEmpty()) return@lazy null
+sealed interface RoundInputState {
+    val screen: RoundInputScreen
 
-        return@lazy when (roundType) {
-            RoundType.Regular -> {
-                if (slams == null) null else Regular(players, slams)
-            }
-
-            RoundType.Treble -> {
-                if (slams == null) null else Treble(players, slams)
-            }
-
-            RoundType.Abandonce -> {
-                if (bidAchieved == null) null else Abandonce(players.first(), bidAchieved)
-            }
-
-            RoundType.AbandonceInTrump -> {
-                if (bidAchieved == null) null else AbandonceInTrump(players.first(), bidAchieved)
-            }
-
-            RoundType.Misere -> {
-                if (bidAchieved == null) null else Misere(players.first(), bidAchieved)
-            }
-
-            RoundType.OpenMisere -> {
-                if (bidAchieved == null) null else OpenMisere(players.first(), bidAchieved)
-            }
-
-            RoundType.SoloSlim -> {
-                if (bidAchieved == null) null else SoloSlim(players.first(), bidAchieved)
-            }
-        }
+    @Immutable
+    data class SelectRoundType(
+        val prefilled: Round? = null,
+    ) : RoundInputState {
+        override val screen = RoundInputScreen.SELECT_ROUND_TYPE
     }
 
-    // The screen the flow is waiting on: each incomplete input blocks on its own screen,
-    // and a complete round lands on the summary.
-    val screen: RoundInputScreen
-        get() =
-            when {
-                // A fresh add or an edit both start at the round type selection.
-                roundType == null || restartFromRoundType -> {
-                    RoundInputScreen.SELECT_ROUND_TYPE
-                }
+    @Immutable
+    data class SelectPlayers(
+        val roundType: RoundType,
+        val players: PersistentSet<PlayerId> = persistentSetOf(),
+    ) : RoundInputState {
+        override val screen = RoundInputScreen.SELECT_PLAYERS
+    }
 
-                roundType == RoundType.Pass -> {
-                    RoundInputScreen.SUMMARY
-                }
+    @Immutable
+    data class SelectSlams(
+        val roundType: RoundType,
+        val players: PersistentSet<PlayerId>,
+        val slams: Int? = null,
+    ) : RoundInputState {
+        override val screen = RoundInputScreen.SELECT_SLAMS
+    }
 
-                players.isEmpty() -> {
-                    RoundInputScreen.SELECT_PLAYERS
-                }
+    @Immutable
+    data class SelectBidAchieved(
+        val roundType: RoundType,
+        val players: PersistentSet<PlayerId>,
+        val bidAchieved: Boolean? = null,
+    ) : RoundInputState {
+        override val screen = RoundInputScreen.SELECT_BID_ACHIEVED
+    }
 
-                else -> {
-                    when (roundType.winCondition) {
-                        WinCondition.SLAMS -> {
-                            if (slams == null) RoundInputScreen.SELECT_SLAMS else RoundInputScreen.SUMMARY
-                        }
-
-                        WinCondition.BID_ACHIEVED -> {
-                            if (bidAchieved == null) RoundInputScreen.SELECT_BID_ACHIEVED else RoundInputScreen.SUMMARY
-                        }
-
-                        WinCondition.NONE -> {
-                            RoundInputScreen.SUMMARY
-                        }
-                    }
-                }
-            }
-
-    // The screens the flow has already passed through. Used to seed the edit flow's
-    // back stack so backing out of a pre-filled round lands on a real previous screen.
-    val screenHistory: List<RoundInputScreen>
-        get() =
-            when {
-                // A fresh add or an edit both start at the round type selection.
-                roundType == null || restartFromRoundType -> {
-                    listOf(RoundInputScreen.SELECT_ROUND_TYPE)
-                }
-
-                roundType == RoundType.Pass -> {
-                    listOf(RoundInputScreen.SELECT_ROUND_TYPE, RoundInputScreen.SUMMARY)
-                }
-
-                else -> {
-                    val path =
-                        mutableListOf<RoundInputScreen>(
-                            RoundInputScreen.SELECT_ROUND_TYPE,
-                            RoundInputScreen.SELECT_PLAYERS,
-                        )
-                    when (roundType.winCondition) {
-                        WinCondition.SLAMS -> {
-                            path += RoundInputScreen.SELECT_SLAMS
-                        }
-
-                        WinCondition.BID_ACHIEVED -> {
-                            path += RoundInputScreen.SELECT_BID_ACHIEVED
-                        }
-
-                        WinCondition.NONE -> {}
-                    }
-                    path += RoundInputScreen.SUMMARY
-                    // Seed the back stack to the screen the flow is waiting on, so
-                    // "Back" from any point lands on the screen truly behind it.
-                    path.take(path.indexOf(screen) + 1)
-                }
-            }
+    @Immutable
+    data class Summary(
+        val round: Round,
+    ) : RoundInputState {
+        override val screen = RoundInputScreen.SUMMARY
+    }
 
     companion object {
-        // Editing restarts the flow from the round type selection, but keeps the
-        // existing round's data so the user can adjust it from the top.
-        fun from(round: Round?): RoundInputState =
-            when (round) {
-                null -> {
-                    RoundInputState()
-                }
-
-                is Round.PassRound -> {
-                    RoundInputState(roundType = RoundType.Pass)
-                }
-
-                is Round.Regular -> {
-                    RoundInputState(
-                        roundType = RoundType.Regular,
-                        players = round.playerIds,
-                        slams = round.slams,
-                    )
-                }
-
-                is Round.Treble -> {
-                    RoundInputState(
-                        roundType = RoundType.Treble,
-                        players = round.playerIds,
-                        slams = round.slams,
-                    )
-                }
-
-                is Round.AbandonceInTrump -> {
-                    RoundInputState(
-                        roundType = RoundType.AbandonceInTrump,
-                        players = persistentSetOf(round.playerId),
-                        bidAchieved = round.playerWon,
-                    )
-                }
-
-                is Round.Abandonce -> {
-                    RoundInputState(
-                        roundType = RoundType.Abandonce,
-                        players = persistentSetOf(round.playerId),
-                        bidAchieved = round.playerWon,
-                    )
-                }
-
-                is Round.Misere -> {
-                    RoundInputState(
-                        roundType = RoundType.Misere,
-                        players = persistentSetOf(round.playerId),
-                        bidAchieved = round.playerWon,
-                    )
-                }
-
-                is Round.OpenMisere -> {
-                    RoundInputState(
-                        roundType = RoundType.OpenMisere,
-                        players = persistentSetOf(round.playerId),
-                        bidAchieved = round.playerWon,
-                    )
-                }
-
-                is Round.SoloSlim -> {
-                    RoundInputState(
-                        roundType = RoundType.SoloSlim,
-                        players = persistentSetOf(round.playerId),
-                        bidAchieved = round.playerWon,
-                    )
-                }
-            }.copy(restartFromRoundType = true)
+        // Add starts empty; edit restarts at the round type with the existing round pre-filled.
+        fun from(round: Round?): RoundInputState = SelectRoundType(prefilled = round)
     }
 }
+
+// Builds the round once every input the type needs has been gathered.
+internal fun assembleRound(
+    roundType: RoundType,
+    players: PersistentSet<PlayerId>,
+    slams: Int?,
+    bidAchieved: Boolean?,
+): Round =
+    when (roundType) {
+        RoundType.Pass -> PassRound
+        RoundType.Regular -> Regular(players, requireNotNull(slams))
+        RoundType.Treble -> Treble(players, requireNotNull(slams))
+        RoundType.Abandonce -> Abandonce(players.first(), requireNotNull(bidAchieved))
+        RoundType.AbandonceInTrump -> AbandonceInTrump(players.first(), requireNotNull(bidAchieved))
+        RoundType.Misere -> Misere(players.first(), requireNotNull(bidAchieved))
+        RoundType.OpenMisere -> OpenMisere(players.first(), requireNotNull(bidAchieved))
+        RoundType.SoloSlim -> SoloSlim(players.first(), requireNotNull(bidAchieved))
+    }
+
+// The round type a finished round was played as; the inverse of assembleRound.
+internal fun typeOf(round: Round): RoundType =
+    when (round) {
+        is Round.PassRound -> RoundType.Pass
+        is Round.Regular -> RoundType.Regular
+        is Round.Treble -> RoundType.Treble
+        is Round.Abandonce -> RoundType.Abandonce
+        is Round.AbandonceInTrump -> RoundType.AbandonceInTrump
+        is Round.Misere -> RoundType.Misere
+        is Round.OpenMisere -> RoundType.OpenMisere
+        is Round.SoloSlim -> RoundType.SoloSlim
+    }
+
+// The players a finished round involved, as the set the wizard carries.
+internal fun playersOf(round: Round): PersistentSet<PlayerId> =
+    when (round) {
+        is Round.PassRound -> persistentSetOf()
+        is Round.MultiPlayerRound -> round.playerIds
+        is Round.SinglePlayerRound -> persistentSetOf(round.playerId)
+    }

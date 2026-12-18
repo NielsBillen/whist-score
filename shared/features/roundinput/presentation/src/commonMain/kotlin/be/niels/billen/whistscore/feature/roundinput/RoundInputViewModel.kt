@@ -4,19 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import be.niels.billen.whistscore.feature.core.DEFAULT_PLAYERS
 import be.niels.billen.whistscore.feature.core.PlayerId
+import be.niels.billen.whistscore.feature.core.Round
 import be.niels.billen.whistscore.feature.core.RoundType
-import be.niels.billen.whistscore.feature.core.RoundType.Abandonce
-import be.niels.billen.whistscore.feature.core.RoundType.AbandonceInTrump
-import be.niels.billen.whistscore.feature.core.RoundType.Misere
-import be.niels.billen.whistscore.feature.core.RoundType.OpenMisere
-import be.niels.billen.whistscore.feature.core.RoundType.Pass
-import be.niels.billen.whistscore.feature.core.RoundType.Regular
-import be.niels.billen.whistscore.feature.core.RoundType.SoloSlim
-import be.niels.billen.whistscore.feature.core.RoundType.Treble
 import be.niels.billen.whistscore.feature.core.WinCondition
 import be.niels.billen.whistscore.feature.game.Game
 import be.niels.billen.whistscore.feature.game.GameRepository
 import be.niels.billen.whistscore.feature.players.PlayerRepository
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.minus
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.plus
@@ -33,13 +27,17 @@ import kotlinx.coroutines.flow.update
 class RoundInputViewModel(
     gameRepository: GameRepository,
     playerRepository: PlayerRepository,
-    initialState: RoundInputState = RoundInputState(),
+    initialState: RoundInputState = RoundInputState.SelectRoundType(),
 ) : ViewModel() {
     private val _state = MutableStateFlow(initialState)
     val state: StateFlow<RoundInputState> = _state.asStateFlow()
 
     private val _effects = MutableSharedFlow<RoundInputEffect>(extraBufferCapacity = 1)
     val effects: SharedFlow<RoundInputEffect> = _effects.asSharedFlow()
+
+    // The round being edited (null when adding). Kept so going back to the round-type screen
+    // restores the pre-fill and advancing can carry the pre-filled inputs forward.
+    private val initialRound: Round? = (initialState as? RoundInputState.SelectRoundType)?.prefilled
 
     val game =
         gameRepository.game.stateIn(
@@ -58,19 +56,7 @@ class RoundInputViewModel(
     fun onAction(action: RoundInputAction) {
         when (action) {
             is RoundInputAction.SetRoundType -> {
-                setRoundType(action)
-            }
-
-            is RoundInputAction.SetSlams -> {
-                setSlams(action)
-            }
-
-            is RoundInputAction.SetBidAchieved -> {
-                setBidAchieved(action)
-            }
-
-            is RoundInputAction.PreviousScreen -> {
-                navigateToPreviousScreen()
+                setRoundType(action.roundType)
             }
 
             is RoundInputAction.SetPlayerSelected -> {
@@ -80,9 +66,44 @@ class RoundInputViewModel(
                 )
             }
 
-            is RoundInputAction.ConfirmPlayers -> {
-                confirmPlayers()
+            is RoundInputAction.SetSlams -> {
+                setSlams(action.slams)
             }
+
+            is RoundInputAction.SetBidAchieved -> {
+                setBidAchieved(action.bidAchieved)
+            }
+
+            is RoundInputAction.ConfirmPlayers -> {
+                advanceFromPlayers()
+            }
+
+            is RoundInputAction.GoBack -> {
+                goBack()
+            }
+        }
+    }
+
+    private fun setRoundType(roundType: RoundType) {
+        if (roundType == RoundType.Pass) {
+            _state.update {
+                RoundInputState.Summary(assembleRound(RoundType.Pass, persistentSetOf(), null, null))
+            }
+            _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY))
+        } else {
+            _state.update { RoundInputState.SelectPlayers(roundType, playersFor(roundType)) }
+            _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SELECT_PLAYERS))
+        }
+    }
+
+    // Players that ride along when the type changes: the pre-filled round's players (edit)
+    // when the single-player-ness matches, otherwise none.
+    private fun playersFor(roundType: RoundType): PersistentSet<PlayerId> {
+        val prefilled = initialRound
+        return if (prefilled != null && roundType.singlePlayer == typeOf(prefilled).singlePlayer) {
+            playersOf(prefilled)
+        } else {
+            persistentSetOf()
         }
     }
 
@@ -90,96 +111,179 @@ class RoundInputViewModel(
         playerId: PlayerId,
         selected: Boolean,
     ) {
-        _state.update { oldState ->
-            requireNotNull(oldState.roundType)
+        val current =
+            requireNotNull(_state.value as? RoundInputState.SelectPlayers) {
+                "player selection requires the player-selection screen"
+            }
+        val roundType = current.roundType
+        val singlePlayer = roundType.singlePlayer
 
-            val singlePlayer = oldState.roundType.singlePlayer
-
-            val newPlayers =
-                when (selected) {
-                    true -> if (singlePlayer) persistentSetOf(playerId) else oldState.players + playerId
-                    false -> oldState.players - playerId
-                }
-
-            if (singlePlayer && selected) {
-                advanceFromPlayersScreen(oldState.roundType)
+        val newPlayers =
+            when {
+                selected && singlePlayer -> persistentSetOf(playerId)
+                selected -> current.players + playerId
+                else -> current.players - playerId
             }
 
-            oldState.copy(players = newPlayers)
+        _state.update { current.copy(players = newPlayers) }
+
+        if (selected && singlePlayer) {
+            advanceFromPlayers()
         }
     }
 
-    private fun setRoundType(action: RoundInputAction.SetRoundType) {
-        _state.update { oldState ->
-            val singlePlayer = action.roundType.singlePlayer
-            // Re-selecting the pre-filled type (as the edit flow does to advance) keeps the
-            // downstream input; a different type invalidates it.
-            if (oldState.roundType == action.roundType) {
-                oldState
-            } else {
-                oldState.copy(
-                    roundType = action.roundType,
-                    players =
-                        if (singlePlayer != oldState.roundType?.singlePlayer) {
-                            persistentSetOf()
-                        } else {
-                            oldState.players
-                        },
-                    slams = null,
-                    bidAchieved = null,
-                )
+    // Where the player selection leads, according to how the round is won.
+    private fun advanceFromPlayers() {
+        val current =
+            requireNotNull(_state.value as? RoundInputState.SelectPlayers) {
+                "advancing from the player selection requires that screen"
             }
-        }
-
-        when (action.roundType) {
-            Pass -> _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY))
-
-            Regular,
-            Abandonce,
-            AbandonceInTrump,
-            Misere,
-            Treble,
-            OpenMisere,
-            SoloSlim,
-            -> _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SELECT_PLAYERS))
-        }
-    }
-
-    private fun confirmPlayers() {
-        val roundType = _state.value.roundType
-        requireNotNull(roundType)
-        advanceFromPlayersScreen(roundType = roundType)
-    }
-
-    private fun advanceFromPlayersScreen(roundType: RoundType) {
-        when (roundType.winCondition) {
+        when (current.roundType.winCondition) {
             WinCondition.SLAMS -> {
+                _state.update {
+                    RoundInputState.SelectSlams(
+                        roundType = current.roundType,
+                        players = current.players,
+                        slams = prefilledSlams(current.roundType),
+                    )
+                }
                 _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SELECT_SLAMS))
             }
 
             WinCondition.BID_ACHIEVED -> {
+                _state.update {
+                    RoundInputState.SelectBidAchieved(
+                        roundType = current.roundType,
+                        players = current.players,
+                        bidAchieved = prefilledBid(current.roundType),
+                    )
+                }
                 _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SELECT_BID_ACHIEVED))
             }
 
             WinCondition.NONE -> {
+                _state.update {
+                    RoundInputState.Summary(
+                        assembleRound(current.roundType, current.players, null, null),
+                    )
+                }
                 _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY))
             }
         }
     }
 
-    private fun setSlams(action: RoundInputAction.SetSlams) {
-        _state.update { it.copy(slams = action.slams) }
+    private fun prefilledSlams(roundType: RoundType): Int? =
+        when (val prefilled = initialRound) {
+            is Round.Regular -> prefilled.slams.takeIf { roundType == RoundType.Regular }
+            is Round.Treble -> prefilled.slams.takeIf { roundType == RoundType.Treble }
+            else -> null
+        }
 
+    private fun prefilledBid(roundType: RoundType): Boolean? {
+        val prefilled = initialRound as? Round.SinglePlayerRound ?: return null
+        return prefilled.playerWon.takeIf { typeOf(prefilled) == roundType }
+    }
+
+    private fun setSlams(slams: Int) {
+        val current =
+            requireNotNull(_state.value as? RoundInputState.SelectSlams) {
+                "choosing slams requires the slam-selection screen"
+            }
+        _state.update {
+            RoundInputState.Summary(assembleRound(current.roundType, current.players, slams, null))
+        }
         _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY))
     }
 
-    private fun setBidAchieved(action: RoundInputAction.SetBidAchieved) {
-        _state.update { it.copy(bidAchieved = action.bidAchieved) }
-
+    private fun setBidAchieved(bidAchieved: Boolean) {
+        val current =
+            requireNotNull(_state.value as? RoundInputState.SelectBidAchieved) {
+                "choosing the bid outcome requires the bid-achieved screen"
+            }
+        _state.update {
+            RoundInputState.Summary(assembleRound(current.roundType, current.players, null, bidAchieved))
+        }
         _effects.tryEmit(RoundInputEffect.NextScreen(RoundInputScreen.SUMMARY))
     }
 
-    private fun navigateToPreviousScreen() {
-        _effects.tryEmit(RoundInputEffect.PreviousScreen)
+    private fun goBack() {
+        _state.update { old ->
+            when (old) {
+                is RoundInputState.SelectRoundType -> {
+                    old
+                }
+
+                is RoundInputState.SelectPlayers -> {
+                    RoundInputState.SelectRoundType(prefilled = initialRound)
+                }
+
+                is RoundInputState.SelectSlams -> {
+                    RoundInputState.SelectPlayers(old.roundType, old.players)
+                }
+
+                is RoundInputState.SelectBidAchieved -> {
+                    RoundInputState.SelectPlayers(old.roundType, old.players)
+                }
+
+                is RoundInputState.Summary -> {
+                    backFromSummary(old.round)
+                }
+            }
+        }
     }
+
+    private fun backFromSummary(round: Round): RoundInputState =
+        when (round) {
+            is Round.PassRound -> {
+                RoundInputState.SelectRoundType(prefilled = initialRound)
+            }
+
+            is Round.Regular -> {
+                RoundInputState.SelectSlams(RoundType.Regular, round.playerIds, round.slams)
+            }
+
+            is Round.Treble -> {
+                RoundInputState.SelectSlams(RoundType.Treble, round.playerIds, round.slams)
+            }
+
+            is Round.Abandonce -> {
+                RoundInputState.SelectBidAchieved(
+                    RoundType.Abandonce,
+                    persistentSetOf(round.playerId),
+                    round.playerWon,
+                )
+            }
+
+            is Round.AbandonceInTrump -> {
+                RoundInputState.SelectBidAchieved(
+                    RoundType.AbandonceInTrump,
+                    persistentSetOf(round.playerId),
+                    round.playerWon,
+                )
+            }
+
+            is Round.Misere -> {
+                RoundInputState.SelectBidAchieved(
+                    RoundType.Misere,
+                    persistentSetOf(round.playerId),
+                    round.playerWon,
+                )
+            }
+
+            is Round.OpenMisere -> {
+                RoundInputState.SelectBidAchieved(
+                    RoundType.OpenMisere,
+                    persistentSetOf(round.playerId),
+                    round.playerWon,
+                )
+            }
+
+            is Round.SoloSlim -> {
+                RoundInputState.SelectBidAchieved(
+                    RoundType.SoloSlim,
+                    persistentSetOf(round.playerId),
+                    round.playerWon,
+                )
+            }
+        }
 }
