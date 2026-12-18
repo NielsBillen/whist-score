@@ -63,6 +63,31 @@ class GameTest : FreeSpec() {
                 )
         }
 
+        "pointsForAdding scores a round as if it were appended, against the last round's multiplier" - {
+            "on an empty game it is the round's own points" {
+                Game.DEFAULT.pointsForAdding(
+                    Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8),
+                    PlayerId.Player1,
+                ) shouldBe 2
+            }
+
+            "after a pass round it doubles" {
+                val game = Game.DEFAULT + Round.PassRound
+
+                game.pointsForAdding(
+                    Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8),
+                    PlayerId.Player1,
+                ) shouldBe 4
+            }
+
+            "a non-player scores the round's own split" {
+                Game.DEFAULT.pointsForAdding(
+                    Round.Regular(persistentHashSetOf(PlayerId.Player1, PlayerId.Player2), slams = 8),
+                    PlayerId.Player3,
+                ) shouldBe -2
+            }
+        }
+
         "clearRounds resets every score to zero" {
             val players = persistentHashSetOf(PlayerId.Player1, PlayerId.Player2)
             val game = (Game.DEFAULT + Round.Regular(playerIds = players, slams = 8)).clearRounds()

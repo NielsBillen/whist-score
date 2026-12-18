@@ -41,6 +41,16 @@ data class Game(
 
     fun score(playerId: PlayerId) = rounds.score(playerId)
 
+    // Points the round would contribute if appended to this game, i.e. scored against the
+    // last existing round's multiplier.
+    fun pointsForAdding(
+        round: Round,
+        playerId: PlayerId,
+    ): Int {
+        val next = rounds + round
+        return next.points(rounds.size, playerId)
+    }
+
     companion object {
         val DEFAULT_ORDER =
             persistentListOf(
