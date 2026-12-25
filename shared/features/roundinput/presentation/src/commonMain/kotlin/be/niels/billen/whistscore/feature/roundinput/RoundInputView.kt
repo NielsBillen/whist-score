@@ -142,7 +142,14 @@ private fun RoundInputScreens(
     LaunchedEffect(effects) {
         effects.collect { effect ->
             when (effect) {
-                is RoundInputEffect.NextScreen -> backStack.add(effect.screen)
+                // Record the destination's state as the navigation arrives, so that screen still
+                // has content to render when it later leaves this position during a pop
+                // transition. Collecting here (rather than relying only on the post-composition
+                // SideEffect) keeps the recording deterministic regardless of composition timing.
+                is RoundInputEffect.NextScreen -> {
+                    snapshots[effect.screen] = viewModel.state.value
+                    backStack.add(effect.screen)
+                }
             }
         }
     }

@@ -66,6 +66,48 @@ class RoundInputViewTest : FreeSpec() {
             }
         }
 
+        "the outgoing round type screen stays visible while the slide to player selection runs" {
+            withRoundInput {
+                mainClock.autoAdvance = false
+                onNodeWithText("Regular", substring = true).performClick()
+                waitForIdle()
+                // Mid-transition: the round type screen is leaving, so it must still show its content.
+                mainClock.advanceTimeBy(ANIMATION_DURATION.toLong() / 2)
+                waitForIdle()
+                onNodeWithText("Select round type").assertIsDisplayed()
+
+                // After the transition: the round type screen is gone, players are shown.
+                mainClock.advanceTimeBy(ANIMATION_DURATION.toLong())
+                waitForIdle()
+                onNodeWithText("Select round type").assertDoesNotExist()
+                onNodeWithText("Select players").assertIsDisplayed()
+            }
+        }
+
+        "the outgoing player screen stays visible while the slide back to round type runs" {
+            withRoundInput {
+                onNodeWithText("Regular", substring = true).performClick()
+                waitForIdle()
+                onNodeWithText("Player 1").assertIsDisplayed()
+
+                mainClock.autoAdvance = false
+                onNodeWithText("Back").performClick()
+                waitForIdle()
+                // Mid-transition: the player selection screen is leaving, so it must still show
+                // its content.
+                mainClock.advanceTimeBy(ANIMATION_DURATION.toLong() / 2)
+                waitForIdle()
+                onNodeWithText("Select players").assertIsDisplayed()
+                onNodeWithText("Player 1").assertIsDisplayed()
+
+                // After the transition: the player screen is gone, round type is shown.
+                mainClock.advanceTimeBy(ANIMATION_DURATION.toLong())
+                waitForIdle()
+                onNodeWithText("Select players").assertDoesNotExist()
+                onNodeWithText("Select round type").assertIsDisplayed()
+            }
+        }
+
         "selecting a round type that skips player selection lands directly on the summary" {
             withRoundInput {
                 onNodeWithText("Pass", substring = true).performClick()
