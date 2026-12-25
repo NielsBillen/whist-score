@@ -5,21 +5,23 @@
 //   ./gradlew :presentation:stabilityDump
 
 @Composable
-public fun be.niels.billen.whistscore.feature.roundinput.BidAchievedInput(onBidAchievedChange: kotlin.Function1<kotlin.Boolean, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
+public fun be.niels.billen.whistscore.feature.roundinput.BidAchievedInput(onBidAchievedChange: kotlin.Function1<kotlin.Boolean, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, snapshot: be.niels.billen.whistscore.feature.roundinput.RoundInputState.SelectBidAchieved?, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - onBidAchievedChange: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
+    - snapshot: STABLE (marked @Stable or @Immutable)
     - viewModel: UNSTABLE (has mutable properties or unstable members)
 
 @Composable
-public fun be.niels.billen.whistscore.feature.roundinput.PlayerSelectionScreen(onSelectionChange: kotlin.Function2<be.niels.billen.whistscore.feature.core.PlayerId, kotlin.Boolean, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
+public fun be.niels.billen.whistscore.feature.roundinput.PlayerSelectionScreen(onSelectionChange: kotlin.Function2<be.niels.billen.whistscore.feature.core.PlayerId, kotlin.Boolean, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, snapshot: be.niels.billen.whistscore.feature.roundinput.RoundInputState.SelectPlayers?, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - onSelectionChange: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
+    - snapshot: STABLE (marked @Stable or @Immutable)
     - viewModel: UNSTABLE (has mutable properties or unstable members)
 
 @Composable
@@ -56,28 +58,31 @@ internal fun be.niels.billen.whistscore.feature.roundinput.RoundInputView(action
     - initialRound: STABLE (marked @Stable or @Immutable)
 
 @Composable
-public fun be.niels.billen.whistscore.feature.roundinput.RoundTypeInputScreen(onRoundTypeChange: kotlin.Function1<be.niels.billen.whistscore.feature.core.RoundType, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
+public fun be.niels.billen.whistscore.feature.roundinput.RoundTypeInputScreen(onRoundTypeChange: kotlin.Function1<be.niels.billen.whistscore.feature.core.RoundType, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, snapshot: be.niels.billen.whistscore.feature.roundinput.RoundInputState.SelectRoundType?, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - onRoundTypeChange: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
+    - snapshot: STABLE (marked @Stable or @Immutable)
     - viewModel: UNSTABLE (has mutable properties or unstable members)
 
 @Composable
-public fun be.niels.billen.whistscore.feature.roundinput.SlamInputScreen(onSlamsChange: kotlin.Function1<kotlin.Int, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
+public fun be.niels.billen.whistscore.feature.roundinput.SlamInputScreen(onSlamsChange: kotlin.Function1<kotlin.Int, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, snapshot: be.niels.billen.whistscore.feature.roundinput.RoundInputState.SelectSlams?, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - onSlamsChange: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
+    - snapshot: STABLE (marked @Stable or @Immutable)
     - viewModel: UNSTABLE (has mutable properties or unstable members)
 
 @Composable
-public fun be.niels.billen.whistscore.feature.roundinput.SummaryScreen(modifier: androidx.compose.ui.Modifier, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
+public fun be.niels.billen.whistscore.feature.roundinput.SummaryScreen(modifier: androidx.compose.ui.Modifier, snapshot: be.niels.billen.whistscore.feature.roundinput.RoundInputState.Summary?, viewModel: be.niels.billen.whistscore.feature.roundinput.RoundInputViewModel): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - modifier: STABLE (marked @Stable or @Immutable)
+    - snapshot: STABLE (marked @Stable or @Immutable)
     - viewModel: UNSTABLE (has mutable properties or unstable members)
 
